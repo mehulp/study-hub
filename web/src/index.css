@@ -254,6 +254,7 @@ button {
 }
 
 .field-input,
+input:not([type]),
 input[type="text"],
 input[type="email"],
 input[type="password"],
@@ -1309,6 +1310,10 @@ a:focus-visible {
 
 .tag-input-wrap {
   position: relative;
+}
+
+.tag-input-wrap input {
+  width: 100%;
 }
 
 .tag-suggestions {
