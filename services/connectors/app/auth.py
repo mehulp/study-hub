@@ -14,6 +14,10 @@ load_dotenv()
 AUTH_SERVICE_URL = os.environ["AUTH_SERVICE_URL"]
 JWT_ALGORITHM = "RS256"
 
+# Tolerate small clock differences between the service that issued a token and this one (iat/exp checks). Without it a
+# token can look "issued in the future" after a clock adjustment and be rejected. Small next to the 15-minute lifetime.
+JWT_LEEWAY_SECONDS = 30
+
 bearer_scheme = HTTPBearer()
 
 # Populated once at startup (same pattern as Items/Board, Decision #29/#30)
@@ -34,7 +38,7 @@ def get_current_user_id(
     credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme),
 ) -> uuid.UUID:
     try:
-        payload = jwt.decode(credentials.credentials, _public_key, algorithms=[JWT_ALGORITHM])
+        payload = jwt.decode(credentials.credentials, _public_key, algorithms=[JWT_ALGORITHM], leeway=JWT_LEEWAY_SECONDS)
     except jwt.PyJWTError:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,

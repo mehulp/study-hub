@@ -36,7 +36,7 @@ A learning plan can be paired with one or more InterviewPal practice packs, tick
 ## Local verification steps
 
 1. Apply the migration to the local database: rebuild and restart the items service (`bash scripts/studyhub.sh restart --build`, or `docker compose up -d --build items`). Check: `docker compose exec postgres psql -U study_hub -d study_hub -c "\d items.learning_plans"` shows `interviewpal_pack_key`.
-2. Backend tests (uses the separate `study_hub_test` database; start Postgres first: `docker compose up -d postgres`): `cd services/items && ./venv/bin/python -m pytest -q`. A test run occasionally fails with a 401 from the token check (an existing intermittent problem, unrelated to plans): rerun it.
+2. Backend tests (uses the separate `study_hub_test` database; start Postgres first: `docker compose up -d postgres`): `cd services/items && ./venv/bin/python -m pytest -q`. (Runs used to fail now and then with a 401 when the machine's clock was adjusted mid-run, for example under WSL; every service now accepts a 30-second clock difference, Decision #104.)
 3. Frontend: `cd web && npm run lint && npm run build`.
 4. Start InterviewPal (`scripts/interviewpal.sh start`, port 8010) and Study Hub (5173). Edit a plan, tick one or more packs, save, click a **Practise** button, add the question set, choose a mode, Start, finish, then **Back to study plan** and do the next pack. Untick the packs to remove the pairing: the buttons disappear.
 

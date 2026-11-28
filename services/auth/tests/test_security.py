@@ -119,3 +119,15 @@ def test_verify_client_secret_or_dummy_handles_missing_client():
     # No stored hash (client_id not found) must still run a real
     # comparison and fail closed, not error or short-circuit.
     assert verify_client_secret_or_dummy("anything", None) is False
+
+
+def test_decode_access_token_tolerates_small_clock_differences():
+    # A token issued by a clock a few seconds ahead of ours (seen after clock adjustments) is still accepted; one from
+    # well beyond the leeway is not.
+    user_id = uuid.uuid4()
+    now = datetime.now(timezone.utc)
+    ahead = {"sub": str(user_id), "iat": now + timedelta(seconds=15), "exp": now + timedelta(minutes=15)}
+    assert decode_access_token(jwt.encode(ahead, _PRIVATE_KEY, algorithm=JWT_ALGORITHM))["sub"] == str(user_id)
+    far_ahead = {"sub": str(user_id), "iat": now + timedelta(minutes=2), "exp": now + timedelta(minutes=17)}
+    with pytest.raises(jwt.ImmatureSignatureError):
+        decode_access_token(jwt.encode(far_ahead, _PRIVATE_KEY, algorithm=JWT_ALGORITHM))

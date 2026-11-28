@@ -14,6 +14,10 @@ load_dotenv()
 AUTH_SERVICE_URL = os.environ["AUTH_SERVICE_URL"]
 JWT_ALGORITHM = "RS256"
 
+# Tolerate small clock differences between the service that issued a token and this one (iat/exp checks). Without it a
+# token can look "issued in the future" after a clock adjustment and be rejected. Small next to the 15-minute lifetime.
+JWT_LEEWAY_SECONDS = 30
+
 bearer_scheme = HTTPBearer()
 
 # Populated once at startup (Decision #29/#30 pattern, same as Items) — this
@@ -31,7 +35,7 @@ def load_public_key() -> None:
 
 def _decode(token: str) -> dict:
     try:
-        return jwt.decode(token, _public_key, algorithms=[JWT_ALGORITHM])
+        return jwt.decode(token, _public_key, algorithms=[JWT_ALGORITHM], leeway=JWT_LEEWAY_SECONDS)
     except jwt.PyJWTError:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,

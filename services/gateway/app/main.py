@@ -23,6 +23,10 @@ CONNECTORS_SERVICE_URL = os.environ["CONNECTORS_SERVICE_URL"]
 CORS_ALLOWED_ORIGINS = os.environ["CORS_ALLOWED_ORIGINS"].split(",")
 JWT_ALGORITHM = "RS256"
 
+# Tolerate small clock differences between the service that issued a token and this one (iat/exp checks). Without it a
+# token can look "issued in the future" after a clock adjustment and be rejected. Small next to the 15-minute lifetime.
+JWT_LEEWAY_SECONDS = 30
+
 # Routing table (Decision #31): one entry per backend service. Gateway's
 # code never changes to add a new backend — this table just grows. Items
 # and Board are both proof of that promise: no logic below changed either
@@ -130,7 +134,7 @@ def _require_valid_token(request: Request) -> None:
         # token. Fine-grained authorization (can *this* user do *this*
         # thing) is each backend service's own job (Decision #30) — the
         # original token is forwarded unchanged below so it can re-verify.
-        pyjwt.decode(token, request.app.state.public_key, algorithms=[JWT_ALGORITHM])
+        pyjwt.decode(token, request.app.state.public_key, algorithms=[JWT_ALGORITHM], leeway=JWT_LEEWAY_SECONDS)
     except pyjwt.PyJWTError:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,

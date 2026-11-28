@@ -27,6 +27,10 @@ REFRESH_TOKEN_TTL = timedelta(days=30)
 SERVICE_TOKEN_TTL = timedelta(hours=1)
 JWT_ALGORITHM = "RS256"
 
+# Tolerate small clock differences between the service that issued a token and this one (iat/exp checks). Without it a
+# token can look "issued in the future" after a clock adjustment and be rejected. Small next to the 15-minute lifetime.
+JWT_LEEWAY_SECONDS = 30
+
 # Resolved relative to this file (services/auth/), not the process's current
 # working directory — a relative JWT_*_KEY_PATH in .env must keep working
 # regardless of where the service is launched from. An absolute path in the
@@ -98,7 +102,7 @@ def create_access_token(user_id: uuid.UUID) -> str:
 
 
 def decode_access_token(token: str) -> dict:
-    return jwt.decode(token, _PUBLIC_KEY, algorithms=[JWT_ALGORITHM])
+    return jwt.decode(token, _PUBLIC_KEY, algorithms=[JWT_ALGORITHM], leeway=JWT_LEEWAY_SECONDS)
 
 
 def create_service_token(client_id: str) -> str:
