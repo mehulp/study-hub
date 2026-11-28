@@ -34,7 +34,7 @@ export function LoginPage() {
       <div className="auth-card">
         <div className="auth-brand">
           <div className="auth-brand-name">Study Hub</div>
-          <span className="auth-brand-tagline">Organize what you're learning.</span>
+          <span className="auth-brand-tagline">Plan what to study. Practise it out loud.</span>
         </div>
         <h1>Welcome back</h1>
         <form onSubmit={handleSubmit}>
@@ -63,6 +63,8 @@ export function LoginPage() {
         </form>
         <p className="auth-footer">
           New here? <Link to="/signup" state={location.state}>Create account</Link>
+          <br />
+          <Link to="/welcome">What is Study Hub?</Link>
         </p>
       </div>
     </div>

@@ -64,3 +64,13 @@ def client(db_session):
     app.dependency_overrides[get_db] = override_get_db
     yield TestClient(app)
     app.dependency_overrides.clear()
+
+
+@pytest.fixture(autouse=True)
+def _fresh_rate_limits():
+    # Every test starts with empty sign-up and login counters (they live in memory for the whole test run).
+    from app.main import LOGIN_LIMIT, SIGNUP_LIMIT
+
+    SIGNUP_LIMIT.reset()
+    LOGIN_LIMIT.reset()
+    yield

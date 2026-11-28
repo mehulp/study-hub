@@ -181,3 +181,15 @@ def test_sync_partial_failure_does_not_block_other_items(client, owner_headers, 
     results = {r["external_id"]: r["status"] for r in response.json()["results"]}
     assert results["will-fail"] == "error"
     assert results["will-succeed"] == "created"
+
+
+# ---------- Delete my account ----------
+
+
+def test_delete_account_data_removes_the_callers_connections(client, owner_headers):
+    create_connection(client, owner_headers)
+    assert client.get("/connections", headers=owner_headers).json() != []
+    assert client.delete("/account", headers=owner_headers).status_code == 204
+    assert client.get("/connections", headers=owner_headers).json() == []
+    assert client.delete("/account", headers=owner_headers).status_code == 204  # safe to repeat
+    assert client.delete("/account").status_code == 401

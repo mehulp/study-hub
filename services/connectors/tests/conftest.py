@@ -61,6 +61,7 @@ def auth_service():
     (for /connections) and a real /oauth/token endpoint (for its own
     service credentials), same reasoning as every other service's conftest."""
     env = os.environ.copy()
+    env["AUTH_RATE_LIMITS"] = "off"  # tests sign up many users from one address
     env["DATABASE_URL"] = TEST_DATABASE_URL
 
     subprocess.run(
@@ -84,6 +85,7 @@ def items_service(auth_service):
     """Real Items subprocess — sync genuinely calls Items' ingest, so this
     has to be the real thing, same reasoning as Board's conftest."""
     env = os.environ.copy()
+    env["AUTH_RATE_LIMITS"] = "off"  # tests sign up many users from one address
     env["DATABASE_URL"] = TEST_DATABASE_URL
     env["AUTH_SERVICE_URL"] = AUTH_TEST_URL
 
@@ -111,6 +113,7 @@ def oauth_client(auth_service):
     app.main is ever imported."""
     client_id = f"connectors-test-client-{uuid.uuid4()}"
     env = os.environ.copy()
+    env["AUTH_RATE_LIMITS"] = "off"  # tests sign up many users from one address
     env["DATABASE_URL"] = TEST_DATABASE_URL
 
     result = subprocess.run(

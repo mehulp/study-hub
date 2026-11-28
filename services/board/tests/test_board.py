@@ -552,3 +552,22 @@ def test_a_shared_plan_lists_items_in_reading_order(client, owner_headers, inges
 def test_a_shared_plan_limits_its_snapshot(client, owner_headers):
     assert create_plan_board(client, owner_headers, description="x" * 2001).status_code == 422
     assert create_plan_board(client, owner_headers, pack_keys=[f"k{i}" for i in range(21)]).status_code == 422
+
+
+# ---------- Delete my account ----------
+
+
+def test_delete_account_data_removes_owned_boards_and_own_access(client, owner_headers, other_headers, other_user, ingested_item):
+    mine, accepted = invite_and_accept(client, owner_headers, other_headers, other_user["email"])
+    client.post(f"/{mine['id']}/items", json={"item_id": ingested_item["id"]}, headers=owner_headers)
+    theirs = create_board(client, other_headers, name="Theirs").json()
+    invite_and_accept(client, other_headers, owner_headers, "owner-gets-invited@example.com", board=theirs)
+
+    # The other user leaves: their own board goes, and so does their access to mine; my board stays.
+    assert client.delete("/account", headers=other_headers).status_code == 204
+    assert client.get("/mine", headers=other_headers).json() == []
+    assert client.get("/shared-with-me", headers=other_headers).json() == []
+    assert client.get(f"/{theirs['id']}", headers=owner_headers).status_code == 404
+    mine_now = client.get("/mine", headers=owner_headers).json()
+    assert [b["id"] for b in mine_now] == [mine["id"]] and mine_now[0]["grants"] == []
+    assert client.delete("/account", headers=other_headers).status_code == 204

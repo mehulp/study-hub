@@ -64,6 +64,7 @@ def auth_service():
     backend would only prove Gateway's assumptions about Auth are
     internally consistent, not that the real thing actually works."""
     env = os.environ.copy()
+    env["AUTH_RATE_LIMITS"] = "off"  # tests sign up many users from one address
     env["DATABASE_URL"] = TEST_DATABASE_URL
 
     subprocess.run(
@@ -103,6 +104,7 @@ def items_service(auth_service):
     no change to Gateway's own logic) requires a second real backend to
     route to, not just Auth."""
     env = os.environ.copy()
+    env["AUTH_RATE_LIMITS"] = "off"  # tests sign up many users from one address
     env["DATABASE_URL"] = TEST_DATABASE_URL
     env["AUTH_SERVICE_URL"] = AUTH_TEST_URL
 
@@ -142,6 +144,7 @@ def board_service(auth_service, items_service):
     of Decision #31's promise, and Board's add-item path genuinely calls
     Items (Decision #37), so both need to be real here, not stubs."""
     env = os.environ.copy()
+    env["AUTH_RATE_LIMITS"] = "off"  # tests sign up many users from one address
     env["DATABASE_URL"] = TEST_DATABASE_URL
     env["AUTH_SERVICE_URL"] = AUTH_TEST_URL
     env["ITEMS_SERVICE_URL"] = ITEMS_TEST_URL
@@ -185,6 +188,7 @@ def connectors_service(auth_service, items_service):
     enough here — /oauth/token is only ever called lazily, during an actual
     sync request, never at Connectors' own startup."""
     env = os.environ.copy()
+    env["AUTH_RATE_LIMITS"] = "off"  # tests sign up many users from one address
     env["DATABASE_URL"] = TEST_DATABASE_URL
     env["AUTH_SERVICE_URL"] = AUTH_TEST_URL
     env["ITEMS_SERVICE_URL"] = ITEMS_TEST_URL

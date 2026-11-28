@@ -42,3 +42,14 @@ export async function logout(): Promise<void> {
   }
   clearTokens();
 }
+
+// Delete my account: each service deletes what this user owns there, then the account itself goes, last, so the
+// sign-in still works for the earlier steps. Every step is safe to repeat, so after a failure the person can simply try
+// again and it carries on where it stopped.
+export async function deleteAccount(): Promise<void> {
+  for (const path of ["/board/account", "/items/account", "/connectors/account"]) {
+    await apiRequest<void>(path, { method: "DELETE" });
+  }
+  await apiRequest<void>("/auth/me", { method: "DELETE" });
+  clearTokens();
+}

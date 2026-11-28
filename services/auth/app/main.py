@@ -1,14 +1,16 @@
+import os
 import uuid
 from datetime import datetime, timezone
 
 import jwt as pyjwt
-from fastapi import Depends, FastAPI, HTTPException, status
+from fastapi import Depends, FastAPI, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.db import get_db
 from app.models import OAuthClient, RefreshToken, User
+from app.ratelimit import RateLimiter, client_ip, enforce
 from app.schemas import (
     LoginRequest,
     LogoutRequest,
@@ -37,6 +39,16 @@ from app.security import (
 app = FastAPI(title="Auth Service")
 bearer_scheme = HTTPBearer()
 
+# Public sign-up guardrails (see app/ratelimit.py): per client IP, sign-ups 5 an hour, logins 20 every 5 minutes.
+SIGNUP_LIMIT = RateLimiter(limit=5, window_seconds=3600)
+LOGIN_LIMIT = RateLimiter(limit=20, window_seconds=300)
+
+
+def _max_users() -> int | None:
+    """MAX_USERS caps the number of accounts (a safety valve for a public deployment). Unset or blank: no cap."""
+    raw = os.environ.get("MAX_USERS", "").strip()
+    return int(raw) if raw else None
+
 
 @app.get("/.well-known/jwks.json")
 def jwks() -> dict:
@@ -44,7 +56,14 @@ def jwks() -> dict:
 
 
 @app.post("/signup", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
-def signup(payload: SignupRequest, db: Session = Depends(get_db)) -> User:
+def signup(payload: SignupRequest, request: Request, db: Session = Depends(get_db)) -> User:
+    enforce(SIGNUP_LIMIT, client_ip(request))
+    cap = _max_users()
+    if cap is not None and db.query(User).count() >= cap:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="New sign-ups are paused for now. Please try again later.",
+        )
     user = User(
         email=payload.email.lower(),
         password_hash=hash_password(payload.password),
@@ -91,7 +110,8 @@ def _issue_tokens(user: User, db: Session) -> TokenResponse:
 
 
 @app.post("/login", response_model=TokenResponse)
-def login(payload: LoginRequest, db: Session = Depends(get_db)) -> TokenResponse:
+def login(payload: LoginRequest, request: Request, db: Session = Depends(get_db)) -> TokenResponse:
+    enforce(LOGIN_LIMIT, client_ip(request))
     user = db.query(User).filter(User.email == payload.email.lower()).first()
 
     # verify_password_or_dummy always runs a real Argon2id verification,
@@ -160,11 +180,7 @@ def logout(payload: LogoutRequest, db: Session = Depends(get_db)) -> None:
         db.commit()
 
 
-@app.get("/me", response_model=UserResponse)
-def me(
-    credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme),
-    db: Session = Depends(get_db),
-) -> User:
+def _current_user(credentials: HTTPAuthorizationCredentials, db: Session) -> User:
     try:
         payload = decode_access_token(credentials.credentials)
     except pyjwt.PyJWTError:
@@ -179,8 +195,29 @@ def me(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid or expired access token",
         )
-
     return user
+
+
+@app.get("/me", response_model=UserResponse)
+def me(
+    credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme),
+    db: Session = Depends(get_db),
+) -> User:
+    return _current_user(credentials, db)
+
+
+@app.delete("/me", status_code=status.HTTP_204_NO_CONTENT)
+def delete_me(
+    credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme),
+    db: Session = Depends(get_db),
+) -> None:
+    """Delete the caller's account: every refresh token, then the user. The other services' data (resources, plans,
+    boards, connections) is deleted first, by their own DELETE /account, which the web app calls before this one."""
+    user = _current_user(credentials, db)
+    # One statement for all of the user's tokens, so their rotation links (replaced_by_id) never block the delete.
+    db.query(RefreshToken).filter(RefreshToken.user_id == user.id).delete(synchronize_session=False)
+    db.delete(user)
+    db.commit()
 
 
 @app.post("/oauth/token", response_model=ServiceTokenResponse)

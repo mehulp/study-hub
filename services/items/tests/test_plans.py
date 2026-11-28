@@ -638,3 +638,21 @@ def test_copy_rejects_bad_input(client, auth_headers, overrides):
 
 def test_copy_needs_a_signed_in_user(client):
     assert client.post("/plans/copy", json=copy_body()).status_code == 401
+
+
+# ---------- Delete my account ----------
+
+
+def test_delete_account_data_removes_only_the_callers_data(client, auth_headers, other_headers):
+    mine = create_plan(client, auth_headers).json()
+    item = create_item(client, auth_headers, external_id="del-1", url="https://example.com/del")
+    client.post(f"/plans/{mine['id']}/items", json={"item_id": item["id"]}, headers=auth_headers)
+    practice(client, auth_headers, mine["id"])
+    theirs = create_plan(client, other_headers).json()
+
+    assert client.delete("/account", headers=auth_headers).status_code == 204
+    assert client.get("/plans", headers=auth_headers).json() == []
+    assert client.get("/", headers=auth_headers).json() == []
+    assert client.get(f"/plans/{theirs['id']}", headers=other_headers).status_code == 200
+    assert client.delete("/account", headers=auth_headers).status_code == 204  # safe to repeat
+    assert client.delete("/account").status_code == 401

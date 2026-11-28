@@ -37,7 +37,7 @@ export function SignupPage() {
       <div className="auth-card">
         <div className="auth-brand">
           <div className="auth-brand-name">Study Hub</div>
-          <span className="auth-brand-tagline">Organize what you're learning.</span>
+          <span className="auth-brand-tagline">Plan what to study. Practise it out loud.</span>
         </div>
         <h1>Create your account</h1>
         <form onSubmit={handleSubmit}>
@@ -73,6 +73,10 @@ export function SignupPage() {
           <button className="btn btn-primary" type="submit" disabled={submitting}>
             {submitting ? "Creating account..." : "Create account"}
           </button>
+          <p className="auth-privacy">
+            We store your name, email and what you create here. Nothing is sold or shared, and you can delete your
+            account and everything in it at any time.
+          </p>
         </form>
         <p className="auth-footer">
           Already have an account? <Link to="/login" state={location.state}>Log in</Link>

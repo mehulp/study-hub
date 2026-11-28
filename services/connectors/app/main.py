@@ -62,6 +62,18 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="Connectors Service", lifespan=lifespan)
 
 
+@app.delete("/account", status_code=status.HTTP_204_NO_CONTENT)
+def delete_account_data(
+    user_id: uuid.UUID = Depends(get_current_user_id),
+    db: Session = Depends(get_db),
+) -> None:
+    """Delete the caller's connections and any OAuth sign-in still in progress. Part of Delete my account; safe to
+    repeat. (Resources a connection imported belong to the items service, which deletes them itself.)"""
+    db.query(OAuthState).filter(OAuthState.owner_user_id == user_id).delete(synchronize_session=False)
+    db.query(Connection).filter(Connection.owner_user_id == user_id).delete(synchronize_session=False)
+    db.commit()
+
+
 @app.post("/connections", response_model=CreateConnectionResponse, status_code=status.HTTP_201_CREATED)
 def create_connection(
     payload: CreateConnectionRequest,

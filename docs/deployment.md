@@ -67,7 +67,7 @@ http://${{auth.RAILWAY_PRIVATE_DOMAIN}}:8001
 
 | Service | Variables |
 |---|---|
-| `auth` | `DATABASE_URL` (from Postgres refs), `JWT_PRIVATE_KEY_PEM_B64`, `JWT_PUBLIC_KEY_PEM_B64` (see Part C) |
+| `auth` | `DATABASE_URL` (from Postgres refs), `JWT_PRIVATE_KEY_PEM_B64`, `JWT_PUBLIC_KEY_PEM_B64` (see Part C); optional `MAX_USERS` (see below) |
 | `items` | `DATABASE_URL`, `AUTH_SERVICE_URL=http://${{auth.RAILWAY_PRIVATE_DOMAIN}}:8001` |
 | `board` | `DATABASE_URL`, `AUTH_SERVICE_URL=http://${{auth.RAILWAY_PRIVATE_DOMAIN}}:8001`, `ITEMS_SERVICE_URL=http://${{items.RAILWAY_PRIVATE_DOMAIN}}:8002` |
 | `connectors` | `DATABASE_URL`, `AUTH_SERVICE_URL=...`, `ITEMS_SERVICE_URL=...`, `OAUTH_CLIENT_ID=connectors-service`, `OAUTH_CLIENT_SECRET` (rotate via `services/auth/create_oauth_client.py`), `TWITTER_CLIENT_ID=`, `TWITTER_CLIENT_SECRET=`, `TWITTER_REDIRECT_URI=` (**present with empty values, not omitted** — see gotcha below) |
@@ -78,6 +78,17 @@ http://${{auth.RAILWAY_PRIVATE_DOMAIN}}:8001
 raises `KeyError` if the key is **absent**, not just falsy-on-empty — local dev never
 hits this because the root `.env` always defines the key (blank). On Railway, add all
 three `TWITTER_CLIENT_*` variables with empty values explicitly; don't just skip them.
+
+### Public sign-up guardrails (auth)
+
+- **Rate limits** on `/signup` (5 an hour) and `/login` (20 every 5 minutes), per client IP, answered with 429 and
+  `Retry-After`. The client IP is the last `X-Forwarded-For` entry, which Railway's edge adds. The counters are kept in
+  the auth process's memory (`services/auth/app/ratelimit.py`), so they reset on a restart and assume one auth instance.
+  `AUTH_RATE_LIMITS=off` switches them off: only the other services' test runs set it. Never set it on Railway.
+- **`MAX_USERS`** caps the number of accounts: once reached, sign-up answers 403 ("New sign-ups are paused"). Unset means
+  no cap. Suggested for the public launch: `200`, raised as needed.
+- **Delete my account** (avatar menu) calls `DELETE /account` on board, items and connectors, then `DELETE /me` on auth.
+  Each step is idempotent, so a failure part-way can simply be retried from the same menu.
 
 ## Part C — Auth's JWT keys
 

@@ -2108,3 +2108,145 @@ a:focus-visible {
   color: var(--color-primary);
   background: var(--color-primary-soft);
 }
+
+/* Destructive actions: the Delete my account menu item and its confirm button */
+.app-header-menu .app-header-menu-danger {
+  color: var(--color-danger);
+}
+
+.btn-danger-solid {
+  background: var(--color-danger);
+  color: var(--color-primary-fg); /* white text, as on the primary buttons */
+}
+
+.btn-danger-solid:hover:not(:disabled) {
+  filter: brightness(0.92);
+}
+
+.auth-privacy {
+  margin: 12px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}
+
+/* ==========================================================================
+   Welcome (the signed-out front door)
+   ========================================================================== */
+.welcome {
+  min-height: 100vh;
+  background: var(--color-bg);
+}
+
+.welcome-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 24px;
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.welcome-main {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 48px 24px 64px;
+  display: grid;
+  gap: 40px;
+}
+
+.welcome-notice {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--color-primary-soft);
+  color: var(--color-text);
+}
+
+.welcome-hero {
+  display: grid;
+  gap: 16px;
+  max-width: 680px;
+}
+
+.welcome-hero h1 {
+  font-size: 36px;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+.welcome-hero p {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--color-text-secondary);
+}
+
+.welcome-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.welcome-actions .btn,
+.welcome-header .btn {
+  text-decoration: none;
+}
+
+.welcome-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+  gap: 16px;
+}
+
+.welcome-step {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  padding: 20px;
+  display: grid;
+  gap: 8px;
+  align-content: start;
+}
+
+.welcome-step-label {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-primary);
+}
+
+.welcome-step h2,
+.welcome-privacy h2 {
+  font-size: 17px;
+}
+
+.welcome-step p,
+.welcome-privacy p {
+  margin: 0;
+  line-height: 1.55;
+  color: var(--color-text-secondary);
+}
+
+.welcome-privacy {
+  display: grid;
+  gap: 8px;
+  max-width: 680px;
+}
+
+@media (max-width: 640px) {
+  .welcome-header {
+    padding: 10px 16px;
+  }
+
+  .welcome-main {
+    padding: 32px 16px 48px;
+  }
+
+  .welcome-hero h1 {
+    font-size: 28px;
+  }
+}

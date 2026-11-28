@@ -5,6 +5,7 @@ import { LoginPage } from "./pages/LoginPage";
 import { SignupPage } from "./pages/SignupPage";
 import { LibraryPage } from "./pages/LibraryPage";
 import { TodayPage } from "./pages/TodayPage";
+import { WelcomePage } from "./pages/WelcomePage";
 import { BoardsPage } from "./pages/BoardsPage";
 import { BoardPage } from "./pages/BoardPage";
 import { PlansPage } from "./pages/PlansPage";
@@ -18,6 +19,7 @@ export function App() {
         <Routes>
           <Route path="/login" element={<LoginPage />} />
           <Route path="/signup" element={<SignupPage />} />
+          <Route path="/welcome" element={<WelcomePage />} />
           <Route element={<ProtectedRoute />}>
             <Route path="/" element={<TodayPage />} />
             <Route path="/library" element={<LibraryPage />} />

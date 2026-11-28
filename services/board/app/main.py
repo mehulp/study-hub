@@ -67,6 +67,22 @@ def _get_board_with_role(board_id: uuid.UUID, user_id: uuid.UUID, db: Session) -
     return board, role
 
 
+@app.delete("/account", status_code=status.HTTP_204_NO_CONTENT)
+def delete_account_data(
+    user_id: uuid.UUID = Depends(get_current_user_id),
+    db: Session = Depends(get_db),
+) -> None:
+    """Delete everything the caller has here: the boards they own (with their items and every invite to them), and
+    their own access to boards others shared with them. Part of Delete my account; safe to repeat."""
+    owned = [b.id for b in db.query(Board.id).filter(Board.owner_user_id == user_id)]
+    if owned:
+        db.query(BoardItem).filter(BoardItem.board_id.in_(owned)).delete(synchronize_session=False)
+        db.query(AccessGrant).filter(AccessGrant.board_id.in_(owned)).delete(synchronize_session=False)
+        db.query(Board).filter(Board.id.in_(owned)).delete(synchronize_session=False)
+    db.query(AccessGrant).filter(AccessGrant.user_id == user_id).delete(synchronize_session=False)
+    db.commit()
+
+
 @app.post("/", response_model=BoardResponse, status_code=status.HTTP_201_CREATED)
 async def create_board(
     payload: CreateBoardRequest,

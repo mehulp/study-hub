@@ -60,6 +60,7 @@ def auth_service():
     JWT verification is real, Decision #30), same reasoning as Items'/
     Gateway's conftest."""
     env = os.environ.copy()
+    env["AUTH_RATE_LIMITS"] = "off"  # tests sign up many users from one address
     env["DATABASE_URL"] = TEST_DATABASE_URL
 
     subprocess.run(
@@ -83,6 +84,7 @@ def items_service(auth_service):
     """Real Items subprocess — Board's add-item endpoint genuinely calls
     Items (Decision #37), so this has to be the real thing, not a stub."""
     env = os.environ.copy()
+    env["AUTH_RATE_LIMITS"] = "off"  # tests sign up many users from one address
     env["DATABASE_URL"] = TEST_DATABASE_URL
     env["AUTH_SERVICE_URL"] = AUTH_TEST_URL
 

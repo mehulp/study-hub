@@ -34,7 +34,7 @@ export const isSupportedPack = (key: string): boolean => packByKey(key) !== null
 //   hosted     https://mehulp.github.io/interview-pal/ (keep the base path, and the trailing slash)
 // Set VITE_INTERVIEWPAL_URL in web/.env.local (local runs) or as a build variable (a hosted build) to override either.
 const DEFAULT_INTERVIEWPAL_URL = import.meta.env.PROD ? "https://mehulp.github.io/interview-pal/" : "http://localhost:8010/";
-const INTERVIEWPAL_URL: string = import.meta.env.VITE_INTERVIEWPAL_URL || DEFAULT_INTERVIEWPAL_URL;
+export const INTERVIEWPAL_URL: string = import.meta.env.VITE_INTERVIEWPAL_URL || DEFAULT_INTERVIEWPAL_URL;
 
 export interface PracticeLink {
   pack: PracticePack;

@@ -11,6 +11,7 @@ interface AuthContextValue {
   currentUser: UserResponse | null;
   login: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
+  deleteAccount: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -60,8 +61,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setCurrentUser(null);
   }
 
+  async function deleteAccount() {
+    await authApi.deleteAccount();
+    setIsAuthenticated(false);
+    setCurrentUser(null);
+  }
+
   return (
-    <AuthContext.Provider value={{ isAuthenticated, currentUser, login, logout }}>
+    <AuthContext.Provider value={{ isAuthenticated, currentUser, login, logout, deleteAccount }}>
       {children}
     </AuthContext.Provider>
   );

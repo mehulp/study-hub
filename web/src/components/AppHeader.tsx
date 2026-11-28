@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
 import { BookIcon, ChevronDownIcon, PlusIcon } from "../lib/icons";
+import { DeleteAccountDialog } from "./DeleteAccountDialog";
 import { AppearanceDialog } from "./AppearanceDialog";
 
 // Global header, shared by every authenticated page via AppLayout. "Add
@@ -14,6 +15,7 @@ export function AppHeader() {
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
   const [appearanceOpen, setAppearanceOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const userButtonRef = useRef<HTMLButtonElement>(null);
 
   const firstName = currentUser?.first_name ?? null;
@@ -73,10 +75,22 @@ export function AppHeader() {
               <button role="menuitem" onClick={() => logout()}>
                 Log out
               </button>
+              <button
+                role="menuitem"
+                className="app-header-menu-danger"
+                onClick={() => {
+                  setMenuOpen(false);
+                  setDeleteOpen(true);
+                }}
+              >
+                Delete my account
+              </button>
             </div>
           )}
         </div>
       </div>
+
+      {deleteOpen && <DeleteAccountDialog onClose={() => setDeleteOpen(false)} />}
 
       {appearanceOpen && (
         <AppearanceDialog

@@ -438,6 +438,19 @@ def remove_plan_item(
     db.commit()
 
 
+# Before /{item_id}: "account" is not a UUID.
+@app.delete("/account", status_code=status.HTTP_204_NO_CONTENT)
+def delete_account_data(
+    user_id: uuid.UUID = Depends(get_current_user_id),
+    db: Session = Depends(get_db),
+) -> None:
+    """Delete everything the caller owns here: plans (with their items and practice records) and resources (with their
+    tags). Part of Delete my account; safe to repeat. The database's ON DELETE CASCADE removes the child rows."""
+    db.query(LearningPlan).filter(LearningPlan.owner_user_id == user_id).delete(synchronize_session=False)
+    db.query(Item).filter(Item.owner_user_id == user_id).delete(synchronize_session=False)
+    db.commit()
+
+
 @app.post("/")
 def ingest(
     payload: ItemIngestRequest,

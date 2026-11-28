@@ -11,6 +11,9 @@ export function ProtectedRoute() {
   const { isAuthenticated } = useAuth();
   const location = useLocation();
   if (!isAuthenticated) {
+    // The home page's front door is the welcome page; anything more specific (an invite link, a plan) asks to log in
+    // and then goes back there.
+    if (location.pathname === "/") return <Navigate to="/welcome" replace />;
     return <Navigate to="/login" state={{ from: location }} replace />;
   }
   return <Outlet />;

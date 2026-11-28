@@ -55,6 +55,7 @@ def auth_service():
     startup lifespan) and to mint real, correctly-signed tokens for testing
     protected endpoints — same reasoning as Gateway's conftest."""
     env = os.environ.copy()
+    env["AUTH_RATE_LIMITS"] = "off"  # tests sign up many users from one address
     env["DATABASE_URL"] = TEST_DATABASE_URL
 
     subprocess.run(
@@ -180,6 +181,7 @@ def service_identity(auth_service):
     client-credentials flow, exercised for real rather than mocked."""
     client_id = f"items-test-client-{uuid.uuid4()}"
     env = os.environ.copy()
+    env["AUTH_RATE_LIMITS"] = "off"  # tests sign up many users from one address
     env["DATABASE_URL"] = TEST_DATABASE_URL
 
     result = subprocess.run(

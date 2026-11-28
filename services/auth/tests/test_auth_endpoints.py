@@ -314,3 +314,68 @@ def test_logout_is_idempotent(client):
 def test_logout_unknown_token_is_a_no_op(client):
     response = client.post("/logout", json={"refresh_token": "not-a-real-token"})
     assert response.status_code == 204
+
+
+# ---------- Public sign-up guardrails ----------
+
+
+def test_signup_is_rate_limited_per_address(client):
+    for i in range(5):
+        assert signup(client, email=f"burst{i}@example.com").status_code == 201
+    blocked = signup(client, email="burst5@example.com")
+    assert blocked.status_code == 429
+    assert int(blocked.headers["Retry-After"]) > 0
+    # A different client address has its own allowance (the last X-Forwarded-For entry is the real one).
+    other = client.post(
+        "/signup",
+        json={"email": "elsewhere@example.com", "password": "correcthorsebatterystaple"},
+        headers={"X-Forwarded-For": "203.0.113.9, 198.51.100.7"},
+    )
+    assert other.status_code == 201
+
+
+def test_login_is_rate_limited_per_address(client):
+    signup(client)
+    for _ in range(20):
+        assert login(client, password="wrong-password-1").status_code == 401
+    assert login(client).status_code == 429  # even the right password waits now
+
+
+def test_signup_respects_the_account_cap(client, monkeypatch):
+    signup(client, email="first@example.com")
+    monkeypatch.setenv("MAX_USERS", "1")
+    capped = signup(client, email="second@example.com")
+    assert capped.status_code == 403
+    assert "paused" in capped.json()["detail"]
+    monkeypatch.setenv("MAX_USERS", "")
+    assert signup(client, email="second@example.com").status_code == 201
+
+
+def test_rate_limiter_window_slides():
+    from app.ratelimit import RateLimiter
+
+    limiter = RateLimiter(limit=2, window_seconds=10)
+    assert limiter.hit("k", now=0) is None and limiter.hit("k", now=1) is None
+    assert limiter.hit("k", now=2) == 8  # the oldest hit leaves the window at t=10
+    assert limiter.hit("k", now=10.5) is None
+
+
+# ---------- Delete my account ----------
+
+
+def test_delete_me_removes_the_account_and_its_sessions(client):
+    signup(client)
+    tokens = login(client).json()
+    headers = {"Authorization": f"Bearer {tokens['access_token']}"}
+    client.post("/refresh", json={"refresh_token": tokens["refresh_token"]})  # a rotated token as well
+
+    assert client.delete("/me", headers=headers).status_code == 204
+    assert login(client).status_code == 401
+    assert client.post("/refresh", json={"refresh_token": tokens["refresh_token"]}).status_code == 401
+    assert client.get("/me", headers=headers).status_code == 401
+    assert client.delete("/me", headers=headers).status_code == 401
+    assert signup(client).status_code == 201  # the email can be used again
+
+
+def test_delete_me_needs_a_token(client):
+    assert client.delete("/me").status_code in (401, 403)
