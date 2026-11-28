@@ -9,6 +9,7 @@ interface PlanItemsListProps {
   onPriorityChange: (itemId: string, priority: Priority | null) => void;
   onTargetDateChange: (itemId: string, targetDate: string | null) => void;
   onRemove: (itemId: string) => void;
+  onAddFirst: () => void;
 }
 
 const STATUS_LABELS: Record<PlanItemStatus, string> = {
@@ -29,9 +30,20 @@ export function PlanItemsList({
   onPriorityChange,
   onTargetDateChange,
   onRemove,
+  onAddFirst,
 }: PlanItemsListProps) {
   if (items.length === 0) {
-    return <EmptyState title="Nothing in this plan yet." />;
+    return (
+      <EmptyState
+        title="Nothing in this plan yet"
+        description="Choose resources from your Library to read in order."
+        action={
+          <button className="btn btn-primary" onClick={onAddFirst}>
+            + Add resources
+          </button>
+        }
+      />
+    );
   }
 
   return (

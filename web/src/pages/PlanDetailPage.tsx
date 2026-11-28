@@ -160,6 +160,7 @@ export function PlanDetailPage() {
             onPriorityChange={handlePriorityChange}
             onTargetDateChange={handleTargetDateChange}
             onRemove={handleRemove}
+            onAddFirst={() => setAddDialogOpen(true)}
           />
         </>
       )}
