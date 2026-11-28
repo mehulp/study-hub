@@ -15,7 +15,7 @@ next resource from Today, practise the topic in InterviewPal, come back to the p
 share the plan.
 
 
-[demo.webm](https://github.com/user-attachments/assets/db28ef88-a7a5-48df-9440-e0b2ada32c48)
+https://github.com/user-attachments/assets/ecff4152-4d49-40de-9a09-68ed35ca8bb6
 
 
 The video is also on the live site's welcome page. It is recorded by `scripts/record-demo.mjs`, so it can be
