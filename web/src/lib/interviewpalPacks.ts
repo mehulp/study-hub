@@ -17,6 +17,11 @@ export const PRACTICE_PACKS: PracticePack[] = [
   { key: "system-design-consistent-hashing", label: "System Design — Consistent Hashing", shortLabel: "Consistent hashing" },
   { key: "system-design-cap-consistency", label: "System Design — CAP and Consistency", shortLabel: "CAP and consistency" },
   { key: "system-design-week-1", label: "System Design — Week 1 (mixed review)", shortLabel: "Week 1 review" },
+  { key: "system-design-caching", label: "System Design — Caching", shortLabel: "Caching" },
+  { key: "system-design-message-queues", label: "System Design — Message Queues", shortLabel: "Message queues" },
+  { key: "system-design-rate-limiting", label: "System Design — Rate Limiting", shortLabel: "Rate limiting" },
+  { key: "behavioural-star", label: "Behavioural — STAR Stories", shortLabel: "STAR stories" },
+  { key: "engineering-leadership", label: "Engineering Leadership", shortLabel: "Engineering leadership" },
 ];
 
 export const packByKey = (key: string): PracticePack | null => PRACTICE_PACKS.find((pack) => pack.key === key) ?? null;

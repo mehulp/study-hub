@@ -82,6 +82,11 @@ InterviewPalPackKey = Literal[
     "system-design-week-1",
     "system-design-consistent-hashing",
     "system-design-cap-consistency",
+    "system-design-caching",
+    "system-design-message-queues",
+    "system-design-rate-limiting",
+    "behavioural-star",
+    "engineering-leadership",
 ]
 
 
