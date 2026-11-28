@@ -5,10 +5,8 @@ interface SidebarProps {
   className?: string;
 }
 
-// "Library", "Boards", and "Plans" are real routes; "Sources > Browser
-// Bookmarks" isn't (redesign spec section 8 explicitly allows this) -- it
-// navigates to Library and scrolls to that section instead, via the same
-// navigation-state mechanism AppHeader's "Add Resource" uses.
+// The three main destinations. (Synced browser bookmarks, when an account has any, show at the
+// foot of the Library page.)
 export function Sidebar({ className }: SidebarProps) {
   const location = useLocation();
   const navigate = useNavigate();
@@ -40,16 +38,6 @@ export function Sidebar({ className }: SidebarProps) {
         >
           <BoardsIcon size={16} />
           Boards
-        </button>
-      </div>
-
-      <div className="app-sidebar-section">
-        <div className="app-sidebar-label">Sources</div>
-        <button
-          className="app-sidebar-link"
-          onClick={() => navigate("/", { state: { scrollTo: "browser-bookmarks" } })}
-        >
-          Browser Bookmarks
         </button>
       </div>
     </nav>

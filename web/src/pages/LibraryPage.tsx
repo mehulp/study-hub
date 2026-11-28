@@ -11,7 +11,6 @@ import { ResourceFormDialog } from "../components/ResourceFormDialog";
 import { BrowserBookmarks } from "../components/BrowserBookmarks";
 import { AffirmationWidget } from "../components/AffirmationWidget";
 import { StatCard } from "../components/StatCard";
-import { CornerNudge } from "../components/CornerNudge";
 import { ContinueLearning } from "../components/ContinueLearning";
 import { SelectionProvider } from "../dashboard/SelectionContext";
 import { ShareBar } from "../dashboard/ShareBar";
@@ -54,27 +53,14 @@ export function LibraryPage() {
       .catch(() => setError("We couldn't load your plans. Please try again."));
   }, []);
 
-  // Cross-page triggers, both using the same navigation-state mechanism
-  // ProtectedRoute already established for its own `from` state: the
-  // header's "+ Add Resource" (from any page) and the sidebar's "Browser
-  // Bookmarks" (scrolls to that section rather than being its own route,
-  // redesign spec section 8). This genuinely is synchronizing with an
-  // external system (react-router's location state, which changes even
-  // without remounting this component when the header link is clicked
-  // while already on "/") — the oxlint set-state-in-effect warning here is
-  // a known false positive, accepted deliberately rather than "fixed" into
-  // a useState initializer, which would silently stop reacting to repeat
-  // triggers from the same route (verified live: it broke the header
-  // button when already on the Library page).
+  // The header's "+ Add Resource" (from any page) opens the add dialog here, through react-router's
+  // navigation state. That state can change without this page remounting (the button pressed while
+  // already on "/"), so it is watched in an effect rather than read once; oxlint's set-state-in-effect
+  // warning here is a known false positive.
   useEffect(() => {
-    const state = location.state as { openAddDialog?: boolean; scrollTo?: string } | null;
+    const state = location.state as { openAddDialog?: boolean } | null;
     if (state?.openAddDialog) {
       setFormTarget("new");
-    }
-    if (state?.scrollTo) {
-      document.getElementById(state.scrollTo)?.scrollIntoView({ behavior: "smooth" });
-    }
-    if (state?.openAddDialog || state?.scrollTo) {
       window.history.replaceState({}, "");
     }
   }, [location.state]);
@@ -107,11 +93,15 @@ export function LibraryPage() {
   const uniqueTopicCount = new Set(manualItems.flatMap((item) => item.tags)).size;
   const visibleManualItems = filterAndSortResources(manualItems, { activeTag, searchQuery, sortBy });
   const existingTags = Array.from(new Set(manualItems.flatMap((item) => item.tags))).sort();
+  // A brand-new account (nothing saved yet) is welcomed, not welcomed back.
+  const isNewAccount = items?.length === 0 && plans?.length === 0;
+  const name = currentUser?.first_name;
+  const greeting = `${isNewAccount ? "Welcome" : "Welcome back"}${name ? `, ${name}` : ""}!`;
 
   return (
     <AppLayout>
       <div className="page-heading">
-        <h1>{currentUser?.first_name ? `Welcome back, ${currentUser.first_name}!` : "Welcome back"}</h1>
+        <h1>{greeting}</h1>
         <p>Your learning library.</p>
       </div>
 
@@ -149,12 +139,14 @@ export function LibraryPage() {
               tone="pink"
               to="/boards"
             />
-            <StatCard
-              value={browserItems.length}
-              label="Browser Bookmarks"
-              icon={<LinkIcon size={20} />}
-              tone="gray"
-            />
+            {browserItems.length > 0 && (
+              <StatCard
+                value={browserItems.length}
+                label="Browser Bookmarks"
+                icon={<LinkIcon size={20} />}
+                tone="gray"
+              />
+            )}
           </div>
 
           {plans && <ContinueLearning plans={plans} />}
@@ -182,10 +174,13 @@ export function LibraryPage() {
                 onAddFirst={() => setFormTarget("new")}
               />
             </section>
-            <section className="dashboard-section sources-section" id="browser-bookmarks">
-              <h2 className="section-heading">Sources / Integrations</h2>
-              <BrowserBookmarks items={browserItems} />
-            </section>
+            {/* Only for accounts that synced bookmarks with the browser extension, which isn't published. */}
+            {browserItems.length > 0 && (
+              <section className="dashboard-section sources-section" id="browser-bookmarks">
+                <h2 className="section-heading">Sources / Integrations</h2>
+                <BrowserBookmarks items={browserItems} />
+              </section>
+            )}
           </SelectionProvider>
         </>
       )}
@@ -199,7 +194,6 @@ export function LibraryPage() {
         />
       )}
 
-      <CornerNudge />
     </AppLayout>
   );
 }

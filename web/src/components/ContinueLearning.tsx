@@ -49,6 +49,19 @@ export function ContinueLearning({ plans }: ContinueLearningProps) {
   const activeCount = allItems.filter((item) => item.status !== "skipped").length;
   const completedCount = allItems.filter((item) => item.status === "completed").length;
   const hasAnything = inProgress.length > 0 || dueThisWeek.length > 0;
+  // With nothing started or due, suggest where to begin: the first not-started resource of each plan,
+  // in the plan's own order (resources without a position come last, oldest first).
+  const nextUp = plans
+    .map((plan) =>
+      allItems
+        .filter((item) => item.planId === plan.id && item.status === "not_started")
+        .sort(
+          (a, b) =>
+            (a.order_index ?? Number.MAX_SAFE_INTEGER) - (b.order_index ?? Number.MAX_SAFE_INTEGER) ||
+            a.added_at.localeCompare(b.added_at),
+        )[0],
+    )
+    .filter((item): item is PlanItemWithPlan => item !== undefined);
 
   return (
     <section className="dashboard-section">
@@ -58,11 +71,22 @@ export function ContinueLearning({ plans }: ContinueLearningProps) {
           {completedCount} of {activeCount} resources completed across your plans
         </p>
       )}
-      {!hasAnything ? (
+      {!hasAnything && nextUp.length > 0 && (
+        <div className="continue-learning-group">
+          <h3 className="continue-learning-group-label">Next Up</h3>
+          <div className="continue-learning-list">
+            {nextUp.slice(0, 5).map((item) => (
+              <ContinueLearningRow key={`${item.planId}-${item.item_id}`} item={item} />
+            ))}
+          </div>
+        </div>
+      )}
+      {!hasAnything && nextUp.length === 0 ? (
         <p className="empty-state">
-          Nothing in progress right now. <Link to="/plans">Open your plans</Link> to pick something up.
+          {allItems.length === 0 ? "Your plans have no resources yet. " : "Nothing left to start. "}
+          <Link to="/plans">Open your plans</Link> to add {allItems.length === 0 ? "some" : "more"}.
         </p>
-      ) : (
+      ) : hasAnything && (
         <>
           {inProgress.length > 0 && (
             <div className="continue-learning-group">

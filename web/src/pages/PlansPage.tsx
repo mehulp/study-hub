@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { AppLayout } from "../layout/AppLayout";
 import { listPlans } from "../api/plans";
 import type { PlanResponse } from "../types/api";
@@ -13,6 +14,7 @@ export function PlansPage() {
   const [plans, setPlans] = useState<PlanResponse[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
+  const navigate = useNavigate();
 
   useEffect(() => {
     listPlans()
@@ -45,7 +47,7 @@ export function PlansPage() {
       {createOpen && (
         <PlanFormDialog
           onClose={() => setCreateOpen(false)}
-          onSaved={(plan) => setPlans((current) => [plan, ...(current ?? [])])}
+          onSaved={(plan) => navigate(`/plans/${plan.id}`)} // straight into the new plan, to add resources
         />
       )}
     </AppLayout>

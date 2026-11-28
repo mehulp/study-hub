@@ -1193,40 +1193,6 @@ a:focus-visible {
 }
 
 /* ==========================================================================
-   Corner nudge (small floating encouragement card, Library page only)
-   ========================================================================== */
-.corner-nudge {
-  position: fixed;
-  left: 20px;
-  bottom: 20px;
-  max-width: 220px;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  padding: 14px 16px;
-  box-shadow: var(--shadow-md);
-  z-index: 15;
-}
-
-.corner-nudge-icon {
-  font-size: 18px;
-  line-height: 1;
-}
-
-.corner-nudge-text {
-  font-size: 13px;
-  color: var(--color-text-secondary);
-  margin-top: 8px;
-  line-height: 1.4;
-}
-
-@media (max-width: 900px) {
-  .corner-nudge {
-    display: none;
-  }
-}
-
-/* ==========================================================================
    Selection / sharing bar
    ========================================================================== */
 .share-bar {
