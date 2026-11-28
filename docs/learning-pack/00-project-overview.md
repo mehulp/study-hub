@@ -25,8 +25,9 @@ copy-pasting a list of links into a chat.
 1. **Save and organize** — add a resource with tags and notes; browse/filter the library by
    tag, search, or sort.
 2. **Track progress** — group resources into a named Learning Plan, set per-item status
-   (not started/in progress/completed) and a target date; a "Continue Learning" view on the
-   library page surfaces what's in progress or due soon, across every plan.
+   (not started/in progress/completed) and a target date; the **Today** home page shows each
+   recent plan's progress, the next resource to read and its InterviewPal practice buttons.
+   Curated tracks (plan templates) start a ready-made plan in one click.
 3. **Share with a study partner** — select resources, create a board, invite someone by
    email. They get a real, RBAC-enforced Viewer role — see everything, change nothing.
 4. **Receive and adopt** — the invited person opens the link, signs up or logs in, lands

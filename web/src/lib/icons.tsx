@@ -28,6 +28,16 @@ export function BookIcon({ className, size }: IconProps) {
   );
 }
 
+export function HomeIcon({ className, size }: IconProps) {
+  return (
+    <svg {...base(size)} className={className} aria-hidden="true">
+      <path d="M3 10.5 12 3l9 7.5" />
+      <path d="M5 9.5V21h14V9.5" />
+      <path d="M10 21v-6h4v6" />
+    </svg>
+  );
+}
+
 export function BoardsIcon({ className, size }: IconProps) {
   return (
     <svg {...base(size)} className={className} aria-hidden="true">

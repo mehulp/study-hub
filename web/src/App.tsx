@@ -4,6 +4,7 @@ import { ProtectedRoute } from "./components/ProtectedRoute";
 import { LoginPage } from "./pages/LoginPage";
 import { SignupPage } from "./pages/SignupPage";
 import { LibraryPage } from "./pages/LibraryPage";
+import { TodayPage } from "./pages/TodayPage";
 import { BoardsPage } from "./pages/BoardsPage";
 import { BoardPage } from "./pages/BoardPage";
 import { PlansPage } from "./pages/PlansPage";
@@ -18,7 +19,8 @@ export function App() {
           <Route path="/login" element={<LoginPage />} />
           <Route path="/signup" element={<SignupPage />} />
           <Route element={<ProtectedRoute />}>
-            <Route path="/" element={<LibraryPage />} />
+            <Route path="/" element={<TodayPage />} />
+            <Route path="/library" element={<LibraryPage />} />
             <Route path="/plans" element={<PlansPage />} />
             <Route path="/plans/:planId" element={<PlanDetailPage />} />
             <Route path="/boards" element={<BoardsPage />} />

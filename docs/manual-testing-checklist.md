@@ -27,12 +27,13 @@ Both real demo accounts have `first_name` set (Decision #73: owner is "Mehul", r
 "Study Partner") — this predates the redesign, don't reset it while testing.
 
 4. Log in as **owner** — confirm the header brand reads "Study Hub" with the tagline
-   "Curate. Organize. Share what you're learning.", the page heading reads exactly
+   "Plan what to study. Practise it out loud.", you land on **Today** with the heading
    **"Welcome back, Mehul!"** (Decision #73 personalization — not just "Welcome back"), a
-   compact **affirmation widget** with a quote icon shows just below it (Decision #72;
-   don't wait 2.5 real minutes to see it change — just confirm it's there and readable),
-   four **stat cards** show real, non-hardcoded numbers (Study Resources = 70, Unique
-   Topics, Your Boards, Browser Bookmarks), **Study Resources** shows 70 items, **all rows
+   compact **affirmation widget** with a quote icon just below it (Decision #72), and a card
+   per recent unfinished plan (progress, the next resource, Practise buttons). Open
+   **Library** in the sidebar: the **stat cards** show real, non-hardcoded numbers (Study
+   Resources = 70, Unique Topics, Your Boards, Shared With You, and Browser Bookmarks only
+   if this account has synced bookmarks), **Study Resources** shows 70 items, **all rows
    collapsed by default** (just an arrow + title + source label + tags per row —
    Decision #69)
 5. Click a row's arrow — confirm it expands to show **Notes**, an **"Open resource ↗"**
@@ -108,20 +109,19 @@ Both real demo accounts have `first_name` set (Decision #73: owner is "Mehul", r
     "Not Started"), a Priority dropdown, and a target-date picker
 25. Reopen "Add Resources" → confirm items already on this plan are excluded from the list
     entirely (same pattern as Board's own Add Resources, Decision #70)
-26. Change one item's status to "In Progress" and set a target date within the next 7 days;
-    mark a second item "Completed" → go to **Library** → confirm a **"Continue Learning"**
-    section appears, showing "N of M resources completed across your plans," an
-    **"In Progress"** group with the first item, and a **"Due This Week"** group also
-    showing it (an item can appear in both — that's expected, not a bug)
-27. Click a Continue Learning row → confirms it navigates to that item's plan
+26. Change one item's status to "In Progress" and set its target date; mark a second item
+    "Completed" → go to **Today** → confirm the plan's card shows "1 of N done", a progress
+    bar, and **Continue** with the in-progress item, its reading time and due date
+27. On Today, click **Mark done** → the card moves on to the next not-started resource
+    (**Next up**), with a **Mark started** button; the plan page shows the same statuses
 28. Click "Remove" on a plan item → confirm (browser confirm dialog) → confirm it
     disappears from the plan's list immediately, and the *underlying resource itself* still
     exists in your Library (Remove only unlinks it from the plan)
 29. Delete the plan itself ("Delete Plan," confirm dialog) → confirm you land back on the
     Plans list and the plan is gone → confirm the resources that were in it are **still
     present** in your Library (deleting a plan never deletes the underlying resources)
-30. With zero plans again, confirm the **Continue Learning** section is entirely absent
-    from the Library page (not an empty state — it just doesn't render)
+30. With zero plans again, confirm **Today** offers the curated tracks ("Start with a
+    curated track") and a line pointing to the Library and to building your own plan
 
 ## Board management (owner side — Decision #70)
 
@@ -171,11 +171,10 @@ Both real demo accounts have `first_name` set (Decision #73: owner is "Mehul", r
 
 ## Empty-state / edge cases
 
-44. **Browser Bookmarks** section (under "Sources / Integrations") — should show its empty
-    state ("No browser bookmarks synced yet") on every account, since the extension isn't
-    part of this flow
+44. **Browser Bookmarks** (the stat card and the "Sources / Integrations" section) — absent
+    on an account with no synced bookmarks, since the extension isn't published
 45. A brand-new signup with zero data — confirm every section shows its correct, friendly
-    empty state rather than erroring (Study Resources, Browser Bookmarks, Your Boards,
+    empty state rather than erroring (Study Resources, Your Boards,
     Shared With Me, Plans all have their own, e.g. "No study resources yet" with a
     "+ Add your first resource" button), and that **"Select all" is disabled** rather than
     clickable against zero items

@@ -25,14 +25,14 @@ export function AppHeader() {
         <BookIcon className="app-header-brand-icon" size={22} />
         <span className="app-header-brand-text">
           <span className="app-header-title">Study Hub</span>
-          <span className="app-header-subtitle">Curate. Organize. Share what you're learning.</span>
+          <span className="app-header-subtitle">Plan what to study. Practise it out loud.</span>
         </span>
       </Link>
 
       <div className="app-header-actions">
         <button
           className="btn btn-primary"
-          onClick={() => navigate("/", { state: { openAddDialog: true } })}
+          onClick={() => navigate("/library", { state: { openAddDialog: true } })}
         >
           <PlusIcon size={16} />
           <span className="app-header-add-label">Add Resource</span>

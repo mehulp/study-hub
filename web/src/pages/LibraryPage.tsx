@@ -1,17 +1,13 @@
 import { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
-import { useAuth } from "../auth/AuthContext";
 import { listItems, deleteItem } from "../api/items";
 import { listMyBoards, listSharedWithMe } from "../api/board";
-import { listPlans } from "../api/plans";
-import type { ItemResponse, OwnedBoardResponse, PlanResponse, SharedBoardResponse } from "../types/api";
+import type { ItemResponse, OwnedBoardResponse, SharedBoardResponse } from "../types/api";
 import { AppLayout } from "../layout/AppLayout";
 import { StudyResources } from "../components/StudyResources";
 import { ResourceFormDialog } from "../components/ResourceFormDialog";
 import { BrowserBookmarks } from "../components/BrowserBookmarks";
-import { AffirmationWidget } from "../components/AffirmationWidget";
 import { StatCard } from "../components/StatCard";
-import { ContinueLearning } from "../components/ContinueLearning";
 import { SelectionProvider } from "../dashboard/SelectionContext";
 import { ShareBar } from "../dashboard/ShareBar";
 import { filterAndSortResources, type SortOption } from "../lib/filterResources";
@@ -21,12 +17,10 @@ import { BookIcon, TagIcon, BoardsIcon, UsersIcon, LinkIcon } from "../lib/icons
 type FormTarget = ItemResponse | "new" | null;
 
 export function LibraryPage() {
-  const { currentUser } = useAuth();
   const location = useLocation();
   const [items, setItems] = useState<ItemResponse[] | null>(null);
   const [myBoards, setMyBoards] = useState<OwnedBoardResponse[] | null>(null);
   const [sharedBoards, setSharedBoards] = useState<SharedBoardResponse[] | null>(null);
-  const [plans, setPlans] = useState<PlanResponse[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [formTarget, setFormTarget] = useState<FormTarget>(null);
   // Owned here (not inside StudyResources) so ShareBar's "Select all" can
@@ -48,9 +42,6 @@ export function LibraryPage() {
     listSharedWithMe()
       .then(setSharedBoards)
       .catch(() => setError("We couldn't load boards shared with you. Please try again."));
-    listPlans()
-      .then(setPlans)
-      .catch(() => setError("We couldn't load your plans. Please try again."));
   }, []);
 
   // The header's "+ Add Resource" (from any page) opens the add dialog here, through react-router's
@@ -93,19 +84,13 @@ export function LibraryPage() {
   const uniqueTopicCount = new Set(manualItems.flatMap((item) => item.tags)).size;
   const visibleManualItems = filterAndSortResources(manualItems, { activeTag, searchQuery, sortBy });
   const existingTags = Array.from(new Set(manualItems.flatMap((item) => item.tags))).sort();
-  // A brand-new account (nothing saved yet) is welcomed, not welcomed back.
-  const isNewAccount = items?.length === 0 && plans?.length === 0;
-  const name = currentUser?.first_name;
-  const greeting = `${isNewAccount ? "Welcome" : "Welcome back"}${name ? `, ${name}` : ""}!`;
 
   return (
     <AppLayout>
       <div className="page-heading">
-        <h1>{greeting}</h1>
-        <p>Your learning library.</p>
+        <h1>Library</h1>
+        <p>Every resource you've saved. Add them to plans to study them in order.</p>
       </div>
-
-      <AffirmationWidget />
 
       {error && <p className="error">{error}</p>}
       {!items && !error && <p className="loading-state">Loading resources...</p>}
@@ -148,8 +133,6 @@ export function LibraryPage() {
               />
             )}
           </div>
-
-          {plans && <ContinueLearning plans={plans} />}
 
           <SelectionProvider>
             <ShareBar
