@@ -156,6 +156,11 @@ a {
   color: inherit;
 }
 
+/* Ticks and radios take the theme's colour, not the browser's default blue (as in InterviewPal) */
+:root {
+  accent-color: var(--color-primary);
+}
+
 button {
   font-family: inherit;
 }
