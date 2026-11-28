@@ -26,3 +26,7 @@ demo-videos/
 # docs/sailpoint-prep-coverage-map.md; the public learning-pack keeps the
 # technical documentation, reworded away from "interview" framing.
 notes/
+
+# Local runtime files and Windows download metadata
+.run/
+*:Zone.Identifier
