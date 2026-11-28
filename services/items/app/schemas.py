@@ -176,6 +176,22 @@ class PlanItemResponse(BaseModel):
     added_at: datetime
 
 
+class TemplateResourceResponse(BaseModel):
+    title: str
+    url: str
+    tags: list[str]
+    notes: str
+    minutes: int
+
+
+class PlanTemplateResponse(BaseModel):
+    key: str
+    name: str
+    description: str
+    interviewpal_pack_keys: list[str]
+    resources: list[TemplateResourceResponse]
+
+
 class PlanResponse(BaseModel):
     id: uuid.UUID
     owner_user_id: uuid.UUID

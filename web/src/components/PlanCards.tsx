@@ -16,11 +16,11 @@ export function PlanCards({ plans, onCreateFirst }: PlanCardsProps) {
   if (plans.length === 0) {
     return (
       <EmptyState
-        title="No learning plans yet"
-        description="Group resources into a sequenced plan with a status for each one — a 4-week interview-prep track, a book list, whatever you're actually working through."
+        title="Or build your own plan"
+        description="Group your own resources into a sequenced plan with a status for each one: a 4-week interview-prep track, a book list, whatever you're working through."
         action={
           <button className="btn btn-primary" onClick={onCreateFirst}>
-            + Create your first plan
+            + Create a plan
           </button>
         }
       />

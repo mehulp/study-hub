@@ -2027,3 +2027,9 @@ a:focus-visible {
   margin: 0;
   accent-color: var(--color-primary);
 }
+
+/* A plan template card: the start button sits at the bottom, whatever the description length */
+.template-card .btn {
+  margin-top: auto;
+  align-self: flex-start;
+}

@@ -95,10 +95,14 @@ Both real demo accounts have `first_name` set (Decision #73: owner is "Mehul", r
 
 ## Learning Plans (roadmap Phase 1, Decision #85)
 
-22. Click **Plans** in the sidebar → with zero plans, confirm the empty state ("No learning
-    plans yet") and a "+ Create your first plan" button
-23. Create a plan (name + optional description) → confirm it appears as a card showing
-    "0 resources"
+22. Click **Plans** in the sidebar → with zero plans, confirm "Start with a curated track"
+    comes first (System Design Foundations — Week 1), then "Or build your own plan" with a
+    "+ Create a plan" button
+22a. Click **Start this plan** → confirm it opens the new plan: 5 resources in order, all
+    "Not Started", and three Practise buttons. Start it again → a second plan, and the
+    Library still has each resource once
+23. Create a plan (name + optional description) → confirm it opens straight away, and
+    appears on the Plans page as a card showing "0 resources"
 24. Open the plan → click "Add Resources" → search/select a few resources → confirm they
     appear in the plan's item list immediately, each with a Status dropdown (default
     "Not Started"), a Priority dropdown, and a target-date picker

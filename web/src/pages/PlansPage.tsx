@@ -5,6 +5,7 @@ import { listPlans } from "../api/plans";
 import type { PlanResponse } from "../types/api";
 import { PlanCards } from "../components/PlanCards";
 import { PlanFormDialog } from "../components/PlanFormDialog";
+import { PlanTemplates } from "../components/PlanTemplates";
 import { PlusIcon } from "../lib/icons";
 
 // Dedicated Plans destination (roadmap Phase 1, Decision #85) -- same
@@ -40,9 +41,10 @@ export function PlansPage() {
       {error && <p className="error">{error}</p>}
       {!plans && !error && <p className="loading-state">Loading plans...</p>}
 
-      {plans && (
-        <PlanCards plans={plans} onCreateFirst={() => setCreateOpen(true)} />
-      )}
+      {/* A new account sees the curated tracks first; once there are plans, they come after them. */}
+      {plans && plans.length === 0 && <PlanTemplates heading="Start with a curated track" />}
+      {plans && <PlanCards plans={plans} onCreateFirst={() => setCreateOpen(true)} />}
+      {plans && plans.length > 0 && <PlanTemplates heading="Start another curated track" />}
 
       {createOpen && (
         <PlanFormDialog

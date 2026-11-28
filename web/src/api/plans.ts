@@ -1,5 +1,5 @@
 import { apiRequest } from "./client";
-import type { PlanItemResponse, PlanItemStatus, PlanResponse, Priority } from "../types/api";
+import type { PlanItemResponse, PlanItemStatus, PlanResponse, PlanTemplateResponse, Priority } from "../types/api";
 
 export interface CreatePlanInput {
   name: string;
@@ -12,6 +12,15 @@ export async function createPlan(input: CreatePlanInput): Promise<PlanResponse> 
     method: "POST",
     body: input,
   });
+}
+
+export async function listPlanTemplates(): Promise<PlanTemplateResponse[]> {
+  return apiRequest<PlanTemplateResponse[]>("/items/plans/templates");
+}
+
+// Creates a plan from a template (resources the user already saved are reused) and returns it.
+export async function startPlanTemplate(key: string): Promise<PlanResponse> {
+  return apiRequest<PlanResponse>(`/items/plans/templates/${encodeURIComponent(key)}/start`, { method: "POST" });
 }
 
 export async function listPlans(): Promise<PlanResponse[]> {

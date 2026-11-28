@@ -1,6 +1,10 @@
 from datetime import datetime, timezone
+from typing import get_args
 
 import pytest
+
+from app.schemas import InterviewPalPackKey
+from app.templates import TEMPLATES
 
 
 def ingest_payload(source="manual", external_id="plan-item-1", **overrides):
@@ -445,3 +449,74 @@ def test_a_plan_last_written_by_the_release_before_0005_still_shows_its_pack(cli
     # an explicit clear still clears (both columns), and a list write replaces it
     cleared = client.patch(f"/plans/{plan['id']}", json={"interviewpal_pack_keys": []}, headers=auth_headers).json()
     assert cleared["interviewpal_pack_keys"] == []
+
+
+# ---------- Plan templates ----------
+
+TEMPLATE_KEY = "system-design-foundations-week-1"
+
+
+def test_every_template_uses_supported_pack_keys_and_unique_urls():
+    supported = set(get_args(InterviewPalPackKey))
+    for template in TEMPLATES.values():
+        assert set(template.pack_keys) <= supported, template.key
+        urls = [r.url for r in template.resources]
+        assert len(urls) == len(set(urls)), template.key
+        assert all(r.minutes > 0 and r.title.strip() for r in template.resources), template.key
+
+
+def test_list_templates(client, auth_headers):
+    response = client.get("/plans/templates", headers=auth_headers)
+    assert response.status_code == 200
+    keys = [t["key"] for t in response.json()]
+    assert TEMPLATE_KEY in keys
+
+
+def test_templates_need_a_signed_in_user(client):
+    assert client.get("/plans/templates").status_code == 401
+    assert client.post(f"/plans/templates/{TEMPLATE_KEY}/start").status_code == 401
+
+
+def test_start_template_creates_an_ordered_plan_with_packs(client, auth_headers):
+    template = TEMPLATES[TEMPLATE_KEY]
+    response = client.post(f"/plans/templates/{TEMPLATE_KEY}/start", headers=auth_headers)
+    assert response.status_code == 201
+    plan = response.json()
+    assert plan["name"] == template.name
+    assert plan["interviewpal_pack_keys"] == list(template.pack_keys)
+    assert [i["url"] for i in plan["items"]] == [r.url for r in template.resources]
+    assert all(i["status"] == "not_started" for i in plan["items"])
+    assert [i["estimated_effort_minutes"] for i in plan["items"]] == [r.minutes for r in template.resources]
+    # The resources are now the user's own items, with the template's tags.
+    library = {i["url"]: i for i in client.get("/", headers=auth_headers).json()}
+    first = template.resources[0]
+    assert set(library[first.url]["tags"]) == set(first.tags)
+
+
+def test_start_template_reuses_a_resource_the_user_already_saved(client, auth_headers):
+    url = TEMPLATES[TEMPLATE_KEY].resources[0].url
+    mine = create_item(client, auth_headers, external_id=url, url=url, title="My own title", notes="my notes")
+    plan = client.post(f"/plans/templates/{TEMPLATE_KEY}/start", headers=auth_headers).json()
+    assert plan["items"][0]["item_id"] == mine["id"]
+    assert plan["items"][0]["title"] == "My own title"
+    same_url = [i for i in client.get("/", headers=auth_headers).json() if i["url"] == url]
+    assert len(same_url) == 1
+
+
+def test_starting_a_template_twice_makes_two_plans_without_duplicating_resources(client, auth_headers):
+    first = client.post(f"/plans/templates/{TEMPLATE_KEY}/start", headers=auth_headers).json()
+    second = client.post(f"/plans/templates/{TEMPLATE_KEY}/start", headers=auth_headers).json()
+    assert first["id"] != second["id"]
+    assert [i["item_id"] for i in first["items"]] == [i["item_id"] for i in second["items"]]
+
+
+def test_start_unknown_template_returns_404(client, auth_headers):
+    assert client.post("/plans/templates/no-such-template/start", headers=auth_headers).status_code == 404
+
+
+def test_items_added_by_hand_come_after_the_template_order(client, auth_headers):
+    plan = client.post(f"/plans/templates/{TEMPLATE_KEY}/start", headers=auth_headers).json()
+    extra = create_item(client, auth_headers, external_id="extra", url="https://example.com/extra")
+    client.post(f"/plans/{plan['id']}/items", json={"item_id": extra["id"]}, headers=auth_headers)
+    items = client.get(f"/plans/{plan['id']}", headers=auth_headers).json()["items"]
+    assert items[-1]["item_id"] == extra["id"]

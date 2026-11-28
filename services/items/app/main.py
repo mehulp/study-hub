@@ -1,5 +1,6 @@
 import uuid
 from contextlib import asynccontextmanager
+from datetime import datetime, timezone
 
 from fastapi import Depends, FastAPI, HTTPException, status
 from fastapi.encoders import jsonable_encoder
@@ -19,9 +20,12 @@ from app.schemas import (
     PlanItemResponse,
     PlanItemUpdateRequest,
     PlanResponse,
+    PlanTemplateResponse,
     PlanUpdateRequest,
     Source,
+    TemplateResourceResponse,
 )
+from app.templates import TEMPLATES, PlanTemplate
 
 
 @asynccontextmanager
@@ -115,6 +119,77 @@ def create_plan(
     plan = LearningPlan(owner_user_id=user_id, name=payload.name, description=payload.description)
     _set_pack_keys(plan, payload.pack_keys())
     db.add(plan)
+    db.commit()
+    db.refresh(plan)
+    return _plan_response(plan)
+
+
+def _template_response(template: PlanTemplate) -> PlanTemplateResponse:
+    return PlanTemplateResponse(
+        key=template.key,
+        name=template.name,
+        description=template.description,
+        interviewpal_pack_keys=list(template.pack_keys),
+        resources=[
+            TemplateResourceResponse(title=r.title, url=r.url, tags=list(r.tags), notes=r.notes, minutes=r.minutes)
+            for r in template.resources
+        ],
+    )
+
+
+# Before /plans/{plan_id}, for the same reason as above: "templates" is not a UUID.
+@app.get("/plans/templates", response_model=list[PlanTemplateResponse])
+def list_plan_templates(user_id: uuid.UUID = Depends(get_current_user_id)) -> list[PlanTemplateResponse]:
+    return [_template_response(t) for t in TEMPLATES.values()]
+
+
+@app.post("/plans/templates/{template_key}/start", response_model=PlanResponse, status_code=status.HTTP_201_CREATED)
+def start_plan_template(
+    template_key: str,
+    user_id: uuid.UUID = Depends(get_current_user_id),
+    db: Session = Depends(get_db),
+) -> PlanResponse:
+    """Create a plan from a template, owned by the caller. Each resource becomes one of the caller's own items; one they
+    already saved (same URL, the same identity the Add Resource form uses) is reused, so nothing is duplicated and their
+    own title, notes and tags are kept. Starting the same template again makes another plan."""
+    template = TEMPLATES.get(template_key)
+    if template is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Template not found")
+
+    plan = LearningPlan(owner_user_id=user_id, name=template.name, description=template.description)
+    _set_pack_keys(plan, list(template.pack_keys))
+    db.add(plan)
+    db.flush()  # the plan's id, for its items
+
+    now = datetime.now(timezone.utc)
+    for position, resource in enumerate(template.resources):
+        item = (
+            db.query(Item)
+            .filter(Item.owner_user_id == user_id, Item.source == "manual", Item.external_id == resource.url)
+            .first()
+        )
+        if item is None:
+            item = Item(
+                owner_user_id=user_id,
+                source="manual",
+                external_id=resource.url,
+                title=resource.title,
+                url=resource.url,
+                notes=resource.notes,
+                saved_at=now,
+            )
+            item.tags = [ItemTag(tag=t) for t in _normalize_tags(list(resource.tags))]
+            db.add(item)
+            db.flush()
+        db.add(
+            PlanItem(
+                plan_id=plan.id,
+                item_id=item.id,
+                status="not_started",
+                order_index=position,
+                estimated_effort_minutes=resource.minutes,
+            )
+        )
     db.commit()
     db.refresh(plan)
     return _plan_response(plan)

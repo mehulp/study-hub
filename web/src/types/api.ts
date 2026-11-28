@@ -123,6 +123,15 @@ export interface PlanItemResponse {
   added_at: string;
 }
 
+// A curated study track (items service app/templates.py). Starting one creates an ordinary plan the user owns.
+export interface PlanTemplateResponse {
+  key: string;
+  name: string;
+  description: string;
+  interviewpal_pack_keys: string[];
+  resources: { title: string; url: string; tags: string[]; notes: string; minutes: number }[];
+}
+
 export interface PlanResponse {
   id: string;
   owner_user_id: string;

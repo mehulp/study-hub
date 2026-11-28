@@ -95,7 +95,8 @@ class LearningPlan(Base):
         cascade="all, delete-orphan",
         passive_deletes=True,
         lazy="selectin",
-        order_by="PlanItem.added_at",
+        # A plan's own order first (a template sets it; resources added by hand have none and come after, oldest first).
+        order_by="(PlanItem.order_index.asc().nulls_last(), PlanItem.added_at)",
     )
 
 
