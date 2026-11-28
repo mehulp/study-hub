@@ -78,7 +78,7 @@ errors across 51 TS/TSX files, each needing individual judgment, not a mechanica
 Real, deliberate risk-benefit call: doing this properly deserves its own isolated pass with
 room to actually look at each surfaced error, not a rushed pre-release batch.
 
-**Status:** confirmed, deliberately deferred.
+**Status:** resolved (Decision #105): `strict: true` is on, and the whole web app type-checks under it with no changes needed.
 
 ### A narrow race window in invite acceptance
 
