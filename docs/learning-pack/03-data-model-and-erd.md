@@ -105,8 +105,8 @@ of one auth mechanism, not core to the data story).
   in) the moment the invite link is used. No separate "invite" and "membership" tables.
 - **RefreshToken** — one row per issued refresh token; `replaced_by_id` is what makes
   rotation-with-reuse-detection real (see [`05-authentication-authorization-rbac.md`](05-authentication-authorization-rbac.md)).
-- **Connection** — an authorized link to an external source (Twitter OAuth tokens, or a
-  browser extension's registration). Real, but dormant — no live product path exercises it.
+- **Connection** — a registered capture client (a browser) with a hashed push token. Real,
+  but unused today: the browser extension and the Twitter connector were removed (Decision #98).
 
 ## Key relationships
 

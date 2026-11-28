@@ -113,7 +113,9 @@ product. **Why:** manual entry with tags is a more honest match for how the prod
 actually used (curated study resources, not a bookmark firehose), and Twitter's bookmark
 API has a real per-read cost that authorization alone doesn't. **Trade-off:** the
 connectors' engineering value is real but currently unexercised — a deliberate, named
-trade-off, not a wasted effort.
+trade-off, not a wasted effort. **Later (Decision #98):** before the public launch the
+Twitter connector and the unpublished extension were removed outright, keeping only the
+Connectors service's push-token sync as the integration point.
 
 ### 12. Client-side search/filtering over a search backend
 

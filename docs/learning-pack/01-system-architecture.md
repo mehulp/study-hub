@@ -11,9 +11,8 @@ flowchart TD
     Auth["Auth Service<br/>owns User, tokens"]
     Items["Items Service<br/>owns Item, tags, Learning Plans"]
     Board["Board Service<br/>owns Board, sharing, access"]
-    Connectors["Connectors Service<br/>owns Connection — dormant"]
+    Connectors["Connectors Service<br/>owns Connection — no client yet"]
     DB[("Postgres<br/>one instance,<br/>schema-per-service")]
-    Twitter["Twitter/X OAuth<br/>(dormant integration)"]
 
     Browser -->|HTTPS, Bearer token| Gateway
     Gateway --> Auth
@@ -25,7 +24,6 @@ flowchart TD
     Board --> DB
     Connectors --> DB
     Board -->|validate + snapshot, add-time only| Items
-    Connectors -.-> Twitter
 ```
 
 Everything from the browser goes through one door — the Gateway. Nothing calls a backend
@@ -40,7 +38,7 @@ owner adds an item to a board (explained below).
 | **Auth** | `User`, refresh tokens, service (OAuth2) client identities | Identity is a distinct concern from every other service's data — nothing else needs to know *how* a password is checked, only whether a token is valid. |
 | **Items** | `Item`, tags, Learning Plans | The resource catalog. Plans live here too (not a separate service) because a plan is just a user's own items with extra state — no independent scaling or RBAC need to justify a new service. |
 | **Board** | `Board`, board membership, access grants | Sharing is a genuinely different problem from owning resources — it needs its own RBAC model (owner/viewer), which justifies its own service in a way Plans didn't. |
-| **Connectors** | `Connection` (OAuth tokens, extension registration) | A real, working integration surface (Twitter OAuth2+PKCE, a browser extension) — dormant in the live product, but built and demonstrated as its own service since a connector talking to an external system on a user's behalf is a distinct trust boundary from anything else here. |
+| **Connectors** | `Connection` (a push-token registration per browser) | The integration point for automated capture: a client registers, gets a push token, and pushes bookmarks that Connectors ingests into Items with a service identity. No client uses it at the moment (the Twitter connector and the browser extension were removed before the public launch, Decision #98), but it is kept as its own service because acting for a user from outside the web app is a distinct trust boundary. |
 
 ## How services communicate
 

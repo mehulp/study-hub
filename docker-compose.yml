@@ -92,13 +92,6 @@ services:
       ITEMS_SERVICE_URL: http://items:8002
       OAUTH_CLIENT_ID: connectors-service
       OAUTH_CLIENT_SECRET: ${OAUTH_CLIENT_SECRET}
-      # All three secrets below come from the root .env file (gitignored),
-      # not hardcoded here — see Decision #66 (supersedes #57's original
-      # "OAUTH_CLIENT_SECRET can stay hardcoded" reasoning, which assumed
-      # a private, local-only repo).
-      TWITTER_CLIENT_ID: ${TWITTER_CLIENT_ID}
-      TWITTER_CLIENT_SECRET: ${TWITTER_CLIENT_SECRET}
-      TWITTER_REDIRECT_URI: ${TWITTER_REDIRECT_URI}
     depends_on:
       postgres:
         condition: service_healthy

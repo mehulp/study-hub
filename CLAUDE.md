@@ -44,10 +44,9 @@ still accurate before relying on it for fast-changing facts (see below).
 
 ## Project-specific facts worth remembering
 
-- **Docker ports are deliberately shared** between mp-project-study-hub and
-  `bookmarks-hub` (simpler, only one runs at a time, rather than each getting its own).
-  `start-dev.sh` in both projects already checks for the sibling's containers and refuses
-  to start if they're up — this is built and tested, don't redo it or "fix" it.
+- **Docker ports** are the standard ones (5432, 8000 to 8004, 5173). The old check for the
+  `bookmarks-hub` sibling project's containers was removed from `start-dev.sh` before the
+  public launch (Decision #98).
 - **Doc cleanup** (removing/rewording bookmark-specific language in the cloned docs) should
   happen incrementally, alongside Phases 0–2, as each area is actually touched — not as a
   separate upfront pass. Keep the fork/pivot note; just don't let bookmark-specific

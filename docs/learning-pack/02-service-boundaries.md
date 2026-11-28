@@ -10,7 +10,7 @@
 | **Auth** | Identity, tokens | `User`, `RefreshToken`, `OAuthClient` | signup, login, refresh, logout, `/me`, JWKS, `/oauth/token` | Nothing outbound | Identity is a distinct concern nothing else should need to reimplement or trust blindly |
 | **Items** | The resource catalog + Learning Plans | `Item`, `ItemTag`, `LearningPlan`, `PlanItem` | CRUD on items, CRUD on plans | Nothing outbound | The single source of truth for "what resources exist and who owns them" — everything else references it, it references nothing |
 | **Board** | Sharing + access control | `Board`, `BoardItem`, `AccessGrant` | create/get board, add/remove item, invite, accept, list mine/shared | Items (validate + snapshot, add-time only) | Sharing has a genuinely different RBAC shape (owner/viewer) than plain ownership — worth its own service |
-| **Connectors** | External-source integration | `Connection` | Twitter OAuth handshake, browser-extension push registration | Items (would ingest, if live) | A distinct trust boundary — acting on a user's behalf against an external system (X) is a different kind of risk than anything else here |
+| **Connectors** | External-source integration | `Connection` | push-token registration, bookmark sync | Items (ingest with a service token) | A distinct trust boundary — a client acting for a user from outside the web app is a different kind of risk than anything else here. No client uses it today (Decision #98) |
 
 ## Why these boundaries specifically
 

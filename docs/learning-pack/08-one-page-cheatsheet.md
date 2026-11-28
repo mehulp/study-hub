@@ -13,7 +13,7 @@ Browser → Cloudflare Workers (static React) → Gateway (Railway, public)
                                                   ├→ Auth      (User, tokens)
                                                   ├→ Items     (Item, tags, Learning Plans)
                                                   ├→ Board     (Board, sharing, access) → Items (add-time only)
-                                                  └→ Connectors (dormant — Twitter OAuth, browser ext.)
+                                                  └→ Connectors (push-token sync; no client yet)
 All backend services → one Postgres, schema-per-service, private networking on Railway.
 ```
 

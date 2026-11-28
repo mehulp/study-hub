@@ -4,15 +4,8 @@ This covers **local development only**. For the production setup (Railway + Clou
 
 The whole stack is containerized (Decision #35), so daily startup is one command, not a per-service manual routine.
 
-**Only one of mp-project-study-hub / bookmarks-hub runs at a time.** `bookmarks-hub`
-(`/home/mehul/projects/bookmarks-hub`) is the separate personal project this one was cloned
-from, deliberately sharing the same ports rather than each getting its own — simpler, and
-easier to shut down, at the cost of never running both simultaneously. `start-dev.sh` in
-both projects checks for this and refuses to start if the other one's containers are
-already up, rather than failing with a confusing Docker port-bind error.
-
-Run everything **inside the WSL2 Ubuntu terminal**, not PowerShell. The project lives at
-`/home/mehul/projects/mp-project-study-hub` (inside WSL). Driving it from Windows would route every
+On Windows, run everything **inside the WSL2 Ubuntu terminal**, not PowerShell, with the
+project cloned inside the Linux filesystem (for example `~/projects/study-hub`). Driving it from Windows would route every
 file operation through the `\\wsl$` 9p filesystem — slow builds, and relative `build:` paths in
 `docker-compose.yml` misbehave. VS Code's integrated terminal is already an Ubuntu shell when
 connected via the WSL extension, so that's the easiest place.
@@ -42,8 +35,7 @@ cd services/auth && ./venv/bin/python create_oauth_client.py connectors-service 
 ```
 
 `POSTGRES_PASSWORD` can be any value — it only needs to match between `.env` and whatever
-already-running Postgres volume you're pointing at. `TWITTER_CLIENT_*` vars can stay blank
-unless you're actually testing the Twitter OAuth flow.
+already-running Postgres volume you're pointing at.
 
 ### Per-service venvs and .env (only needed to run a service's tests outside Docker)
 
@@ -56,13 +48,9 @@ for svc in auth items board connectors gateway; do
 done
 ```
 
-Two services' `.env` need one more thing beyond what `.env.example` copies, because their
-app code reads an env var unconditionally at import time even when the feature it's for
-isn't being exercised:
+One service's `.env` needs one more thing beyond what `.env.example` copies, because its app
+code reads an env var unconditionally at import time:
 
-- **connectors/.env**: add blank `TWITTER_CLIENT_ID=` / `TWITTER_CLIENT_SECRET=` /
-  `TWITTER_REDIRECT_URI=` lines — `app/twitter_client.py` reads these at module load
-  regardless of whether any test touches the Twitter connector.
 - **gateway/.env**: add `CORS_ALLOWED_ORIGINS=http://localhost:5173` — `app/main.py` reads
   it the same way.
 
@@ -81,7 +69,7 @@ test or the full suite; if you hit it, just re-run.
 #    Wait until the whale icon stops animating.
 
 # 1. In the Ubuntu terminal (or VS Code's integrated terminal):
-cd /home/mehul/projects/mp-project-study-hub
+cd ~/projects/study-hub   # wherever you cloned it
 bash start-dev.sh
 ```
 
@@ -116,16 +104,6 @@ stuck at `starting`, give it ~10s — its healthcheck has a `start_period`.
 
 `node_modules` is already installed for the web UI; only re-run `npm install` after a
 `package.json` change.
-
-### ngrok tunnel (only needed for Twitter OAuth testing — not part of daily startup)
-
-```bash
-ngrok http 8000
-```
-
-Gives Gateway a real public HTTPS URL for X's OAuth callback (Decision #56). Not something to
-run every day — only when actually testing the Twitter connect flow. Check it's alive with
-`curl http://127.0.0.1:4040/api/tunnels`.
 
 ### Sanity check after a long gap or a fresh machine
 

@@ -4,16 +4,13 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-# "twitter" is valid here (unlike browser_chrome/browser_firefox, it's not
-# accepted by CreateConnectionRequest below — a Twitter connection is only
-# ever created by the OAuth callback, never by POST /connections, which
-# only ever issues a push_token).
-ConnectionType = Literal["twitter", "browser_chrome", "browser_firefox"]
-BrowserConnectionType = Literal["browser_chrome", "browser_firefox"]
+# A connection is a browser that pushes its bookmarks here with a push token (Decision #42). (The Twitter connector
+# that once sat beside it was removed before the public launch, Decision #98.)
+ConnectionType = Literal["browser_chrome", "browser_firefox"]
 
 
 class CreateConnectionRequest(BaseModel):
-    type: BrowserConnectionType
+    type: ConnectionType
 
 
 class ConnectionResponse(BaseModel):
@@ -29,10 +26,6 @@ class CreateConnectionResponse(ConnectionResponse):
     # The only time this is ever visible unhashed (Decision #42) — same
     # pattern as refresh/invite tokens and client secrets.
     push_token: str
-
-
-class TwitterAuthorizeResponse(BaseModel):
-    authorize_url: str
 
 
 class SyncBookmarkItem(BaseModel):

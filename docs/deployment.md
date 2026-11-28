@@ -23,7 +23,7 @@ Railway: gateway (public domain, the only Railway service that needs one)
   ├──▶ auth        (RS256 JWT issuing/verification)
   ├──▶ items       (resources, tags, learning plans)
   ├──▶ board       (sharing/boards, calls auth + items itself)
-  ├──▶ connectors  (Twitter OAuth — dormant, Decision #61)
+  ├──▶ connectors  (browser bookmark push; no client yet, Decision #98)
   └──▶ Postgres    (one instance, schema-per-service)
 ```
 
@@ -70,14 +70,11 @@ http://${{auth.RAILWAY_PRIVATE_DOMAIN}}:8001
 | `auth` | `DATABASE_URL` (from Postgres refs), `JWT_PRIVATE_KEY_PEM_B64`, `JWT_PUBLIC_KEY_PEM_B64` (see Part C); optional `MAX_USERS` (see below) |
 | `items` | `DATABASE_URL`, `AUTH_SERVICE_URL=http://${{auth.RAILWAY_PRIVATE_DOMAIN}}:8001` |
 | `board` | `DATABASE_URL`, `AUTH_SERVICE_URL=http://${{auth.RAILWAY_PRIVATE_DOMAIN}}:8001`, `ITEMS_SERVICE_URL=http://${{items.RAILWAY_PRIVATE_DOMAIN}}:8002` |
-| `connectors` | `DATABASE_URL`, `AUTH_SERVICE_URL=...`, `ITEMS_SERVICE_URL=...`, `OAUTH_CLIENT_ID=connectors-service`, `OAUTH_CLIENT_SECRET` (rotate via `services/auth/create_oauth_client.py`), `TWITTER_CLIENT_ID=`, `TWITTER_CLIENT_SECRET=`, `TWITTER_REDIRECT_URI=` (**present with empty values, not omitted** — see gotcha below) |
+| `connectors` | `DATABASE_URL`, `AUTH_SERVICE_URL=...`, `ITEMS_SERVICE_URL=...`, `OAUTH_CLIENT_ID=connectors-service`, `OAUTH_CLIENT_SECRET` (rotate via `services/auth/create_oauth_client.py`) |
 | `gateway` | `AUTH_SERVICE_URL`, `ITEMS_SERVICE_URL`, `BOARD_SERVICE_URL=http://${{board.RAILWAY_PRIVATE_DOMAIN}}:8003`, `CONNECTORS_SERVICE_URL=http://${{connectors.RAILWAY_PRIVATE_DOMAIN}}:8004`, `CORS_ALLOWED_ORIGINS=<Cloudflare Workers URL from Part D>` |
 
-**Gotcha — `connectors`' blank Twitter variables.** `twitter_client.py` reads
-`os.environ["TWITTER_CLIENT_ID"]` unconditionally at import time. `os.environ[...]`
-raises `KeyError` if the key is **absent**, not just falsy-on-empty — local dev never
-hits this because the root `.env` always defines the key (blank). On Railway, add all
-three `TWITTER_CLIENT_*` variables with empty values explicitly; don't just skip them.
+(The `TWITTER_CLIENT_*` variables that `connectors` used to need are gone with the Twitter connector, Decision #98;
+remove them from Railway at the next deploy.)
 
 ### Public sign-up guardrails (auth)
 

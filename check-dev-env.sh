@@ -42,9 +42,6 @@ echo "== Optional but recommended =="
 check "psql (Postgres client)" "psql" "sudo apt update && sudo apt install -y postgresql-client"
 check "GitHub CLI"             "gh"   "sudo apt update && sudo apt install -y gh"
 
-echo ""
-echo "== For later — Twitter OAuth step, not needed yet =="
-check "ngrok" "ngrok" "see ngrok.com/download for the Linux install command"
 
 echo ""
 echo "Anything marked X under 'Core' or the chosen runtime should be installed before we start building."

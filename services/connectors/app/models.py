@@ -18,18 +18,17 @@ class Connection(Base):
     # Soft reference (Decision #14) — crosses into auth's schema.
     owner_user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
     type: Mapped[str] = mapped_column(Text, nullable=False)
-    # Hashed, not stored raw (Decision #42). Nullable — Twitter connections
-    # (not yet built) will use OAuth tokens instead.
+    # Hashed, not stored raw (Decision #42). (The table also still has the retired Twitter connector's OAuth token
+    # columns, from migration 0001; nothing reads or writes them, Decision #98.)
     push_token_hash: Mapped[str | None] = mapped_column(Text, unique=True, nullable=True)
-    oauth_access_token: Mapped[str | None] = mapped_column(Text, nullable=True)
-    oauth_refresh_token: Mapped[str | None] = mapped_column(Text, nullable=True)
-    token_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     last_synced_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
 
 
+# The retired Twitter connector's OAuth sign-in table (Decision #98). Nothing creates rows any more; it stays mapped only
+# so Delete my account can clear any old ones. A later migration can drop it.
 class OAuthState(Base):
     __tablename__ = "oauth_states"
     __table_args__ = {"schema": "connectors"}
