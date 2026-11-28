@@ -1,11 +1,15 @@
 import uuid
 from datetime import datetime
 
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, EmailStr, Field
 
 
 class CreateBoardRequest(BaseModel):
     name: str
+    # Sharing a learning plan (migration 0005): a snapshot of its description and InterviewPal packs, shown in plan order.
+    is_plan: bool = False
+    description: str | None = Field(default=None, max_length=2000)
+    pack_keys: list[str] = Field(default=[], max_length=20)
 
 
 class BoardResponse(BaseModel):
@@ -14,6 +18,9 @@ class BoardResponse(BaseModel):
     owner_email: str | None
     owner_first_name: str | None
     name: str
+    is_plan: bool
+    description: str | None
+    pack_keys: list[str]
     created_at: datetime
 
     model_config = {"from_attributes": True}
@@ -42,6 +49,9 @@ class BoardWithItemsResponse(BaseModel):
     owner_email: str | None
     owner_first_name: str | None
     name: str
+    is_plan: bool
+    description: str | None
+    pack_keys: list[str]
     created_at: datetime
     role: str
     items: list[BoardItemResponse]
@@ -60,6 +70,7 @@ class AccessGrantSummaryResponse(BaseModel):
 class OwnedBoardResponse(BaseModel):
     id: uuid.UUID
     name: str
+    is_plan: bool
     created_at: datetime
     item_count: int
     grants: list[AccessGrantSummaryResponse]
@@ -68,6 +79,7 @@ class OwnedBoardResponse(BaseModel):
 class SharedBoardResponse(BaseModel):
     id: uuid.UUID
     name: str
+    is_plan: bool
     owner_user_id: uuid.UUID
     owner_email: str | None
     owner_first_name: str | None

@@ -1,5 +1,6 @@
 import uuid
 from contextlib import asynccontextmanager
+from typing import get_args
 from datetime import datetime, timezone
 
 from fastapi import Depends, FastAPI, HTTPException, status
@@ -14,7 +15,9 @@ from app.models import Item, ItemTag, LearningPlan, PlanItem, PlanPractice
 from app.schemas import (
     ItemIngestRequest,
     ItemResponse,
+    InterviewPalPackKey,
     ItemUpdateRequest,
+    PlanCopyRequest,
     PlanCreateRequest,
     PlanItemAddRequest,
     PlanItemResponse,
@@ -166,6 +169,50 @@ def _template_response(template: PlanTemplate) -> PlanTemplateResponse:
     )
 
 
+def _create_plan_with_resources(
+    db: Session,
+    user_id: uuid.UUID,
+    name: str,
+    description: str | None,
+    pack_keys: list[str],
+    resources: list[tuple[str, str, list[str], str | None, int | None]],
+) -> LearningPlan:
+    """A new plan for user_id with these resources, in this order: (title, url, tags, notes, minutes). Each resource
+    becomes one of the user's own items; one they already saved (same URL, the identity the Add Resource form uses) is
+    reused, keeping their own title, notes and tags. Not committed: the caller commits."""
+    plan = LearningPlan(owner_user_id=user_id, name=name, description=description)
+    _set_pack_keys(plan, pack_keys)
+    db.add(plan)
+    db.flush()  # the plan's id, for its items
+
+    now = datetime.now(timezone.utc)
+    used: set[uuid.UUID] = set()
+    for title, url, tags, notes, minutes in resources:
+        item = (
+            db.query(Item)
+            .filter(Item.owner_user_id == user_id, Item.source == "manual", Item.external_id == url)
+            .first()
+        )
+        if item is None:
+            item = Item(owner_user_id=user_id, source="manual", external_id=url, title=title, url=url, notes=notes, saved_at=now)
+            item.tags = [ItemTag(tag=t) for t in _normalize_tags(tags)]
+            db.add(item)
+            db.flush()
+        if item.id in used:
+            continue  # the same resource twice: once is enough
+        used.add(item.id)
+        db.add(
+            PlanItem(
+                plan_id=plan.id,
+                item_id=item.id,
+                status="not_started",
+                order_index=len(used) - 1,
+                estimated_effort_minutes=minutes,
+            )
+        )
+    return plan
+
+
 # Before /plans/{plan_id}, for the same reason as above: "templates" is not a UUID.
 @app.get("/plans/templates", response_model=list[PlanTemplateResponse])
 def list_plan_templates(user_id: uuid.UUID = Depends(get_current_user_id)) -> list[PlanTemplateResponse]:
@@ -184,41 +231,26 @@ def start_plan_template(
     template = TEMPLATES.get(template_key)
     if template is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Template not found")
+    resources = [(r.title, r.url, list(r.tags), r.notes, r.minutes) for r in template.resources]
+    plan = _create_plan_with_resources(db, user_id, template.name, template.description, list(template.pack_keys), resources)
+    db.commit()
+    db.refresh(plan)
+    return _plan_response(plan)
 
-    plan = LearningPlan(owner_user_id=user_id, name=template.name, description=template.description)
-    _set_pack_keys(plan, list(template.pack_keys))
-    db.add(plan)
-    db.flush()  # the plan's id, for its items
 
-    now = datetime.now(timezone.utc)
-    for position, resource in enumerate(template.resources):
-        item = (
-            db.query(Item)
-            .filter(Item.owner_user_id == user_id, Item.source == "manual", Item.external_id == resource.url)
-            .first()
-        )
-        if item is None:
-            item = Item(
-                owner_user_id=user_id,
-                source="manual",
-                external_id=resource.url,
-                title=resource.title,
-                url=resource.url,
-                notes=resource.notes,
-                saved_at=now,
-            )
-            item.tags = [ItemTag(tag=t) for t in _normalize_tags(list(resource.tags))]
-            db.add(item)
-            db.flush()
-        db.add(
-            PlanItem(
-                plan_id=plan.id,
-                item_id=item.id,
-                status="not_started",
-                order_index=position,
-                estimated_effort_minutes=resource.minutes,
-            )
-        )
+@app.post("/plans/copy", response_model=PlanResponse, status_code=status.HTTP_201_CREATED)
+def copy_plan(
+    payload: PlanCopyRequest,
+    user_id: uuid.UUID = Depends(get_current_user_id),
+    db: Session = Depends(get_db),
+) -> PlanResponse:
+    """Copy a plan someone shared (a shared-plan board) into the caller's own plans, in its reading order. The caller's
+    own copy starts fresh: every resource not started, no practice yet. Pack keys this release doesn't support are
+    dropped, not rejected, since a shared plan may come from an older or newer release."""
+    supported = set(get_args(InterviewPalPackKey))
+    packs = list(dict.fromkeys(k for k in payload.interviewpal_pack_keys if k in supported))
+    resources = [(r.title, r.url, r.tags, r.notes, None) for r in payload.resources]
+    plan = _create_plan_with_resources(db, user_id, payload.name, payload.description, packs, resources)
     db.commit()
     db.refresh(plan)
     return _plan_response(plan)

@@ -513,3 +513,42 @@ def test_list_shared_with_me_excludes_boards_owned_by_the_viewer(client, owner_h
     response = client.get("/shared-with-me", headers=owner_headers)
     assert response.status_code == 200
     assert response.json() == []
+
+
+# ---------- Shared plans (migration 0005) ----------
+
+
+def create_plan_board(client, headers, **overrides):
+    body = {"name": "Week 1", "is_plan": True, "description": "Read in order.", "pack_keys": ["system-design-week-1"], **overrides}
+    return client.post("/", json=body, headers=headers)
+
+
+def test_a_plain_board_is_not_a_plan(client, owner_headers):
+    body = client.post("/", json={"name": "x", "description": "ignored", "pack_keys": ["a"]}, headers=owner_headers).json()
+    assert (body["is_plan"], body["description"], body["pack_keys"]) == (False, None, [])
+
+
+def test_a_shared_plan_keeps_description_and_packs(client, owner_headers, other_headers, other_user):
+    board = create_plan_board(client, owner_headers).json()
+    assert (board["is_plan"], board["description"], board["pack_keys"]) == (True, "Read in order.", ["system-design-week-1"])
+    _, accepted = invite_and_accept(client, owner_headers, other_headers, other_user["email"], board=board)
+    seen = client.get(f"/{board['id']}", headers=other_headers).json()
+    assert (seen["role"], seen["is_plan"], seen["pack_keys"]) == ("viewer", True, ["system-design-week-1"])
+    assert [b["is_plan"] for b in client.get("/shared-with-me", headers=other_headers).json()] == [True]
+    assert [b["is_plan"] for b in client.get("/mine", headers=owner_headers).json()] == [True]
+
+
+def test_a_shared_plan_lists_items_in_reading_order(client, owner_headers, ingested_item, ingested_item_with_tags):
+    plan_board = create_plan_board(client, owner_headers).json()
+    plain = client.post("/", json={"name": "plain"}, headers=owner_headers).json()
+    for board in (plan_board, plain):
+        for item in (ingested_item, ingested_item_with_tags):
+            client.post(f"/{board['id']}/items", json={"item_id": item["id"]}, headers=owner_headers)
+    first_added = [ingested_item["id"], ingested_item_with_tags["id"]]
+    assert [i["item_id"] for i in client.get(f"/{plan_board['id']}", headers=owner_headers).json()["items"]] == first_added
+    assert [i["item_id"] for i in client.get(f"/{plain['id']}", headers=owner_headers).json()["items"]] == first_added[::-1]
+
+
+def test_a_shared_plan_limits_its_snapshot(client, owner_headers):
+    assert create_plan_board(client, owner_headers, description="x" * 2001).status_code == 422
+    assert create_plan_board(client, owner_headers, pack_keys=[f"k{i}" for i in range(21)]).status_code == 422

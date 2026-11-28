@@ -176,6 +176,31 @@ class PlanItemResponse(BaseModel):
     added_at: datetime
 
 
+class CopiedResource(BaseModel):
+    title: str = Field(min_length=1, max_length=500)
+    url: str = Field(min_length=1, max_length=2000)
+    tags: list[str] = Field(default=[], max_length=30)
+    notes: str | None = Field(default=None, max_length=5000)
+
+
+class PlanCopyRequest(BaseModel):
+    """A shared plan, copied into the caller's own plans (from a shared-plan board's snapshot)."""
+
+    name: str = Field(max_length=200)
+    description: str | None = Field(default=None, max_length=2000)
+    # Plain strings: keys this release doesn't support are dropped by the endpoint, not rejected.
+    interviewpal_pack_keys: list[str] = Field(default=[], max_length=20)
+    resources: list[CopiedResource] = Field(default=[], max_length=100)
+
+    @field_validator("name")
+    @classmethod
+    def _name_not_blank(cls, value: str) -> str:
+        trimmed = value.strip()
+        if not trimmed:
+            raise ValueError("name cannot be blank")
+        return trimmed
+
+
 class PracticeRecordRequest(BaseModel):
     """A finished InterviewPal session, sent back when the learner returns to the plan. Counts only."""
 

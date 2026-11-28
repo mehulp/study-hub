@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import DateTime, ForeignKey, Text, func
+from sqlalchemy import Boolean, DateTime, ForeignKey, Text, false, func
 from sqlalchemy.dialects.postgresql import ARRAY, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -26,6 +26,12 @@ class Board(Base):
     # Same denormalization as owner_email (Decision #71), extended now that
     # /me also returns first_name (Decision #75).
     owner_first_name: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # A shared plan (migration 0005): a snapshot of a learning plan, taken when it was shared. Its items are shown in the
+    # order they were added (the plan's reading order) and the person it is shared with can copy it into their own plans.
+    is_plan: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=false(), default=False)
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # The plan's InterviewPal pack keys, as plain strings: the items service checks them when the plan is copied.
+    pack_keys: Mapped[list[str]] = mapped_column(ARRAY(Text), nullable=False, server_default="{}", default=list)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )

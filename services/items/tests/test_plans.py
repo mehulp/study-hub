@@ -592,3 +592,49 @@ def test_deleting_a_plan_deletes_its_practice(client, auth_headers, db_session):
     client.delete(f"/plans/{plan['id']}", headers=auth_headers)
     db_session.expire_all()
     assert db_session.query(PlanPractice).filter(PlanPractice.plan_id == plan["id"]).count() == 0
+
+
+# ---------- Copying a shared plan ----------
+
+
+def copy_body(**overrides):
+    return {
+        "name": "Week 1 (from Priya)",
+        "description": "Read in order.",
+        "interviewpal_pack_keys": ["system-design-week-1", "not-a-pack-we-know", "system-design-week-1"],
+        "resources": [
+            {"title": "B first", "url": "https://example.com/b", "tags": ["CAP"], "notes": "shared note"},
+            {"title": "A second", "url": "https://example.com/a"},
+        ],
+        **overrides,
+    }
+
+
+def test_copy_a_shared_plan_into_my_plans(client, auth_headers):
+    response = client.post("/plans/copy", json=copy_body(), headers=auth_headers)
+    assert response.status_code == 201
+    plan = response.json()
+    assert plan["name"] == "Week 1 (from Priya)"
+    assert plan["interviewpal_pack_keys"] == ["system-design-week-1"]  # unknown keys dropped, repeats removed
+    assert [i["title"] for i in plan["items"]] == ["B first", "A second"]  # the shared reading order
+    assert all(i["status"] == "not_started" for i in plan["items"]) and plan["practice"] == []
+    library = {i["url"]: i for i in client.get("/", headers=auth_headers).json()}
+    assert library["https://example.com/b"]["tags"] == ["cap"] and library["https://example.com/b"]["notes"] == "shared note"
+
+
+def test_copy_reuses_my_own_copy_of_a_resource(client, auth_headers):
+    mine = create_item(client, auth_headers, external_id="https://example.com/a", url="https://example.com/a", title="My A")
+    plan = client.post("/plans/copy", json=copy_body(), headers=auth_headers).json()
+    assert plan["items"][1]["item_id"] == mine["id"] and plan["items"][1]["title"] == "My A"
+
+
+@pytest.mark.parametrize(
+    "overrides",
+    [{"name": "  "}, {"resources": [{"title": "", "url": "https://x.example"}]}, {"resources": [{"title": "t", "url": "u"}] * 101}],
+)
+def test_copy_rejects_bad_input(client, auth_headers, overrides):
+    assert client.post("/plans/copy", json=copy_body(**overrides), headers=auth_headers).status_code == 422
+
+
+def test_copy_needs_a_signed_in_user(client):
+    assert client.post("/plans/copy", json=copy_body()).status_code == 401

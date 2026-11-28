@@ -90,6 +90,9 @@ async def create_board(
         owner_email=identity.email,
         owner_first_name=identity.first_name,
         name=payload.name,
+        is_plan=payload.is_plan,
+        description=payload.description if payload.is_plan else None,
+        pack_keys=list(payload.pack_keys) if payload.is_plan else [],
     )
     db.add(board)
     db.commit()
@@ -98,18 +101,18 @@ async def create_board(
 
 
 def _board_with_items_response(board: Board, role: str, db: Session) -> BoardWithItemsResponse:
-    items = (
-        db.query(BoardItem)
-        .filter(BoardItem.board_id == board.id)
-        .order_by(BoardItem.added_at.desc())
-        .all()
-    )
+    # A shared plan keeps the plan's reading order (its items were added in that order); a plain board shows the newest first.
+    order = BoardItem.added_at.asc() if board.is_plan else BoardItem.added_at.desc()
+    items = db.query(BoardItem).filter(BoardItem.board_id == board.id).order_by(order).all()
     return BoardWithItemsResponse(
         id=board.id,
         owner_user_id=board.owner_user_id,
         owner_email=board.owner_email,
         owner_first_name=board.owner_first_name,
         name=board.name,
+        is_plan=board.is_plan,
+        description=board.description,
+        pack_keys=list(board.pack_keys or []),
         created_at=board.created_at,
         role=role,
         items=[BoardItemResponse.model_validate(i) for i in items],
@@ -145,6 +148,7 @@ def list_my_boards(
             OwnedBoardResponse(
                 id=board.id,
                 name=board.name,
+                is_plan=board.is_plan,
                 created_at=board.created_at,
                 item_count=item_count,
                 grants=[AccessGrantSummaryResponse.model_validate(g) for g in grants],
@@ -174,6 +178,7 @@ def list_shared_with_me(
             SharedBoardResponse(
                 id=board.id,
                 name=board.name,
+                is_plan=board.is_plan,
                 owner_user_id=board.owner_user_id,
                 owner_email=board.owner_email,
                 owner_first_name=board.owner_first_name,
@@ -231,6 +236,9 @@ async def add_item(
         preview_text=item.get("preview_text"),
         preview_media_url=item.get("preview_media_url"),
         tags=item.get("tags") or [],
+        # Set here rather than by the database, so items added one after another never share a timestamp: a shared
+        # plan is listed in the order its items were added.
+        added_at=datetime.now(timezone.utc),
     )
     db.add(board_item)
 
