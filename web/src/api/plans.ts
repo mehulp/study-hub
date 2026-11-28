@@ -14,6 +14,21 @@ export async function createPlan(input: CreatePlanInput): Promise<PlanResponse> 
   });
 }
 
+export interface PracticeRecord {
+  pack_key: string;
+  session_ref: string;
+  questions: number;
+  answered: number;
+  got: number;
+  partly: number;
+  missed: number;
+}
+
+// Records a finished InterviewPal session on the plan (the same session twice is ignored) and returns the plan.
+export async function recordPractice(planId: string, record: PracticeRecord): Promise<PlanResponse> {
+  return apiRequest<PlanResponse>(`/items/plans/${planId}/practice`, { method: "POST", body: record });
+}
+
 export async function listPlanTemplates(): Promise<PlanTemplateResponse[]> {
   return apiRequest<PlanTemplateResponse[]>("/items/plans/templates");
 }

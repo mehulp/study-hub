@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { useParams, useNavigate, Link } from "react-router-dom";
-import { getPlan, updatePlanItem, removePlanItem, deletePlan } from "../api/plans";
+import { useParams, useNavigate, useLocation, Link } from "react-router-dom";
+import { getPlan, updatePlanItem, removePlanItem, deletePlan, recordPractice } from "../api/plans";
 import type { PlanResponse, PlanItemStatus, Priority } from "../types/api";
 import { AppLayout } from "../layout/AppLayout";
 import { PlanItemsList } from "../components/PlanItemsList";
@@ -8,6 +8,7 @@ import { AddItemsToPlanDialog } from "../components/AddItemsToPlanDialog";
 import { PlanFormDialog } from "../components/PlanFormDialog";
 import { PlusIcon, EditIcon } from "../lib/icons";
 import { PracticeButtons } from "../components/PracticeButtons";
+import { parsePracticeReturn, PRACTICE_RETURN_PARAMS } from "../lib/interviewpalPacks";
 
 export function PlanDetailPage() {
   const { planId } = useParams<{ planId: string }>();
@@ -17,6 +18,8 @@ export function PlanDetailPage() {
   const [addDialogOpen, setAddDialogOpen] = useState(false);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
 
+  const location = useLocation();
+
   function refetch() {
     if (!planId) return;
     getPlan(planId)
@@ -24,7 +27,31 @@ export function PlanDetailPage() {
       .catch(() => setError("We couldn't load this plan. Please try again."));
   }
 
-  useEffect(refetch, [planId]);
+  // Opening the plan. Coming back from InterviewPal ("Back to study plan") the address carries a practice report: it is
+  // recorded first (that also returns the plan), and only then taken out of the address, so a reload or a bookmark
+  // doesn't carry it. Taking it out runs this again, which simply loads the plan. The same session twice is harmless.
+  useEffect(() => {
+    if (!planId) return;
+    let current = true;
+    const report = parsePracticeReturn(location.search);
+    const load = report ? recordPractice(planId, report) : getPlan(planId);
+    load
+      .then((loaded) => current && setPlan(loaded))
+      .catch(() => {
+        if (!current) return;
+        setError(report ? "We couldn't record that practice session, but your plan is fine." : "We couldn't load this plan. Please try again.");
+      })
+      .finally(() => {
+        if (!current || !report) return;
+        const params = new URLSearchParams(location.search);
+        PRACTICE_RETURN_PARAMS.forEach((name) => params.delete(name));
+        const rest = params.toString();
+        navigate({ pathname: location.pathname, search: rest ? `?${rest}` : "" }, { replace: true });
+      });
+    return () => {
+      current = false;
+    };
+  }, [planId, location.search, location.pathname, navigate]);
 
   async function handleStatusChange(itemId: string, status: PlanItemStatus) {
     if (!plan) return;

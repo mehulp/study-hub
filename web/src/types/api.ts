@@ -123,6 +123,18 @@ export interface PlanItemResponse {
   added_at: string;
 }
 
+// How one of a plan's packs has been practised in InterviewPal (counts only).
+export interface PracticeSummary {
+  pack_key: string;
+  sessions: number;
+  last_practised_at: string;
+  last_questions: number;
+  last_answered: number;
+  last_got: number;
+  last_partly: number;
+  last_missed: number;
+}
+
 // A curated study track (items service app/templates.py). Starting one creates an ordinary plan the user owns.
 export interface PlanTemplateResponse {
   key: string;
@@ -141,4 +153,5 @@ export interface PlanResponse {
   interviewpal_pack_keys: string[];
   created_at: string;
   items: PlanItemResponse[];
+  practice: PracticeSummary[];
 }

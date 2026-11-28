@@ -4,7 +4,7 @@ The shared contract lives in InterviewPal's repo as `docs/study-hub-integration.
 
 ## What it does
 
-A learning plan can be paired with an InterviewPal practice pack. In the plan form (create or edit) choose **InterviewPal practice pack**: **None** or **System Design — Week 1**. A plan with a pack shows **Practise in InterviewPal** under its heading. The button opens InterviewPal with the pack selected; **Back to study plan** in InterviewPal returns to the same plan.
+A learning plan can be paired with one or more InterviewPal practice packs, ticked in the plan form (create or edit), or set by a curated track (plan template). Each pack gets a **Practise** button on the plan page and on Today. The button opens InterviewPal with the pack selected; **Back to study plan** in InterviewPal returns to the same plan and reports how the session went, which the plan shows next to that pack's button ("Practised 2× · last 28 Nov · 5 of 6 answered, 3 got it").
 
 ## The saved pairing
 
@@ -18,10 +18,16 @@ A learning plan can be paired with an InterviewPal practice pack. In the plan fo
   - Ownership is unchanged: another user's plan is a 404, so they cannot read or change its pairing.
 - The same pack can be paired with any number of plans.
 
+## Practice results
+
+- Table `items.plan_practice` (migration `0006`, expand-only: a new table): one row per InterviewPal session, with the pack key, InterviewPal's session ID (unique per plan, so a repeated return is recorded once), when, and counts (questions, answered, got, partly, missed). Never answers. Rows go with their plan.
+- `POST /plans/{id}/practice` records one (owner only; another user's plan is a 404). Each plan response has `practice`: per pack, the number of sessions, when last, and the last session's counts, in the plan's pack order.
+- The address format and its checks are in InterviewPal's `docs/study-hub-integration.md` ("Practice results"). The plan page records the report, then removes it from the address.
+
 ## The frontend
 
 - Supported options and their order: `web/src/lib/interviewpalPacks.ts` (`PRACTICE_PACKS`: key, label, short label). Keep it equal to the backend list and to InterviewPal's `src/packs.js`.
-- The pack checkboxes are in `web/src/components/PlanFormDialog.tsx`; the buttons (one per saved pack, or "Practise in InterviewPal" when there is just one) are in `web/src/pages/PlanDetailPage.tsx`. A plan with a pack and no resources still shows its buttons, with a one-line hint underneath.
+- The pack checkboxes are in `web/src/components/PlanFormDialog.tsx`; the buttons (one per saved pack, or "Practise in InterviewPal" when there is just one), each with its practice summary, are `web/src/components/PracticeButtons.tsx`, used on the plan page and on Today. A plan with a pack and no resources still shows its buttons, with a one-line hint underneath.
 - Base URL of InterviewPal: `VITE_INTERVIEWPAL_URL`, read at build time (see `web/.env.example`).
   - If unset or blank, the default depends on the build: `npm run dev` uses `http://localhost:8010/`, a production build (`npm run build`, what a hosted deploy runs) uses `https://mehulp.github.io/interview-pal/`. So a hosted deploy needs no extra setting.
   - To override either, set `VITE_INTERVIEWPAL_URL` (keep the base path and the trailing slash): in `web/.env.local` for local runs, or as a build variable (Cloudflare Workers Builds → Variables) for a hosted build.

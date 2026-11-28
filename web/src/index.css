@@ -2025,10 +2025,24 @@ a:focus-visible {
   margin: 12px 0 0;
 }
 
-.plan-practise-buttons {
+.plan-practise-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.plan-practise-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  align-items: center;
+  gap: 4px 12px;
+}
+
+.plan-practise-status {
+  font-size: 13px;
+  color: var(--color-text-secondary);
 }
 
 .plan-practise .btn {

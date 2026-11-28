@@ -58,3 +58,33 @@ export function practiceLinksFor(plan: { id: string; interviewpal_pack_keys: str
   }
   return links;
 }
+
+// "Back to study plan" from a finished InterviewPal session arrives as
+//   /plans/<id>?practised=<pack key>&session=<InterviewPal session ID>&questions=6&answered=5&got=3&partly=1&missed=1
+// (counts only, never answers). Returns what to record, or null if the address carries no valid report. The backend
+// checks it again; this only avoids sending nonsense.
+export function parsePracticeReturn(search: string): {
+  pack_key: string;
+  session_ref: string;
+  questions: number;
+  answered: number;
+  got: number;
+  partly: number;
+  missed: number;
+} | null {
+  const params = new URLSearchParams(search);
+  const packKey = params.get("practised") ?? "";
+  const session = params.get("session") ?? "";
+  if (!isSupportedPack(packKey) || !/^[A-Za-z0-9-]{8,64}$/.test(session)) return null;
+  const count = (name: string): number | null => {
+    const raw = params.get(name) ?? "0";
+    return /^\d{1,3}$/.test(raw) && Number(raw) <= 100 ? Number(raw) : null;
+  };
+  const [questions, answered, got, partly, missed] = ["questions", "answered", "got", "partly", "missed"].map(count);
+  if (questions === null || answered === null || got === null || partly === null || missed === null) return null;
+  if (questions < 1 || answered > questions || got + partly + missed > answered) return null;
+  return { pack_key: packKey, session_ref: session, questions, answered, got, partly, missed };
+}
+
+// The query parameters above, so the plan page can remove them once the report has been recorded.
+export const PRACTICE_RETURN_PARAMS = ["practised", "session", "questions", "answered", "got", "partly", "missed"];
