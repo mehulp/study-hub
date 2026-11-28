@@ -2250,3 +2250,26 @@ a:focus-visible {
     font-size: 28px;
   }
 }
+
+.welcome-video {
+  display: grid;
+  gap: 10px;
+}
+
+.welcome-video h2 {
+  font-size: 17px;
+}
+
+.welcome-video p {
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+
+.welcome-video video {
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-sm);
+  background: var(--color-surface-subtle);
+}

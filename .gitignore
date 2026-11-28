@@ -30,3 +30,8 @@ notes/
 # Local runtime files and Windows download metadata
 .run/
 *:Zone.Identifier
+
+# Local-only start/stop helper and its notes (kept out of the public repo)
+scripts/studyhub.sh
+scripts/studyhub.sh:Zone.Identifier
+scripts/studyhub-local.md
