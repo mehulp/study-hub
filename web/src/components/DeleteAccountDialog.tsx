@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
+import { ACCOUNT_DELETED_KEY } from "../pages/WelcomePage";
 
 interface DeleteAccountDialogProps {
   onClose: () => void;
@@ -10,7 +10,6 @@ interface DeleteAccountDialogProps {
 // everything (see api/auth.ts). A failure part-way leaves the account in place and can simply be retried.
 export function DeleteAccountDialog({ onClose }: DeleteAccountDialogProps) {
   const { deleteAccount } = useAuth();
-  const navigate = useNavigate();
   const [sure, setSure] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -20,7 +19,14 @@ export function DeleteAccountDialog({ onClose }: DeleteAccountDialogProps) {
     setError(null);
     try {
       await deleteAccount();
-      navigate("/welcome", { replace: true, state: { accountDeleted: true } });
+      // A fresh load of the welcome page, which says the account is gone. (Navigating inside the app raced with the
+      // signed-out redirect of the page you were on, which could land on Log in instead.)
+      try {
+        sessionStorage.setItem(ACCOUNT_DELETED_KEY, "1");
+      } catch {
+        // storage blocked: the welcome page still shows, just without the notice
+      }
+      window.location.replace("/welcome");
     } catch {
       setError("Not everything could be deleted. Your account is still here: please try again.");
       setDeleting(false);

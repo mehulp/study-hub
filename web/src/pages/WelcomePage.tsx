@@ -1,14 +1,27 @@
-import { Link, Navigate, useLocation } from "react-router-dom";
+import { useState } from "react";
+import { Link, Navigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
 import { BookIcon } from "../lib/icons";
 import { INTERVIEWPAL_URL } from "../lib/interviewpalPacks";
+
+// Set by Delete my account just before it reloads this page, so the page can say the account is gone (once).
+export const ACCOUNT_DELETED_KEY = "study_hub.account_deleted";
+
+function takeAccountDeleted(): boolean {
+  try {
+    const deleted = sessionStorage.getItem(ACCOUNT_DELETED_KEY) === "1";
+    sessionStorage.removeItem(ACCOUNT_DELETED_KEY);
+    return deleted;
+  } catch {
+    return false;
+  }
+}
 
 // The front door for someone who is not signed in: what Study Hub is, how it works with InterviewPal, and what is stored.
 // Signed-in visitors go straight to Today.
 export function WelcomePage() {
   const { isAuthenticated } = useAuth();
-  const location = useLocation();
-  const accountDeleted = Boolean((location.state as { accountDeleted?: boolean } | null)?.accountDeleted);
+  const [accountDeleted] = useState(takeAccountDeleted);
   if (isAuthenticated) return <Navigate to="/" replace />;
 
   return (
