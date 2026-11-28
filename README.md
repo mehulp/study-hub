@@ -14,7 +14,9 @@ A 75-second captioned walkthrough, recorded on a fresh account with nothing stag
 next resource from Today, practise the topic in InterviewPal, come back to the plan with the session recorded, and
 share the plan.
 
-[![Walkthrough: from a curated track to a practice session and back to the plan](web/public/demo-poster.jpg)](https://study-hub.mehul-patankar.workers.dev/demo.webm)
+
+[demo.webm](https://github.com/user-attachments/assets/db28ef88-a7a5-48df-9440-e0b2ada32c48)
+
 
 The video is also on the live site's welcome page. It is recorded by `scripts/record-demo.mjs`, so it can be
 re-recorded after a change.
