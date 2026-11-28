@@ -29,6 +29,18 @@ export async function recordPractice(planId: string, record: PracticeRecord): Pr
   return apiRequest<PlanResponse>(`/items/plans/${planId}/practice`, { method: "POST", body: record });
 }
 
+export interface PlanCopyInput {
+  name: string;
+  description: string | null;
+  interviewpal_pack_keys: string[];
+  resources: { title: string; url: string; tags: string[] }[];
+}
+
+// Copies a shared plan into the user's own plans (resources already saved are reused) and returns the new plan.
+export async function copyPlan(input: PlanCopyInput): Promise<PlanResponse> {
+  return apiRequest<PlanResponse>("/items/plans/copy", { method: "POST", body: input });
+}
+
 export async function listPlanTemplates(): Promise<PlanTemplateResponse[]> {
   return apiRequest<PlanTemplateResponse[]>("/items/plans/templates");
 }

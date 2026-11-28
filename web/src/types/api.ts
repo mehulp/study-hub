@@ -43,6 +43,10 @@ export interface BoardResponse {
   owner_email: string | null;
   owner_first_name: string | null;
   name: string;
+  // A shared plan (a snapshot of a learning plan): its description and InterviewPal packs, items in reading order.
+  is_plan: boolean;
+  description: string | null;
+  pack_keys: string[];
   created_at: string;
 }
 
@@ -65,6 +69,9 @@ export interface BoardWithItemsResponse {
   owner_email: string | null;
   owner_first_name: string | null;
   name: string;
+  is_plan: boolean;
+  description: string | null;
+  pack_keys: string[];
   created_at: string;
   role: BoardRole;
   items: BoardItemResponse[];
@@ -89,6 +96,7 @@ export interface AccessGrantSummary {
 export interface OwnedBoardResponse {
   id: string;
   name: string;
+  is_plan: boolean;
   created_at: string;
   item_count: number;
   grants: AccessGrantSummary[];
@@ -97,6 +105,7 @@ export interface OwnedBoardResponse {
 export interface SharedBoardResponse {
   id: string;
   name: string;
+  is_plan: boolean;
   owner_user_id: string;
   owner_email: string | null;
   owner_first_name: string | null;

@@ -6,7 +6,8 @@ import { AppLayout } from "../layout/AppLayout";
 import { PlanItemsList } from "../components/PlanItemsList";
 import { AddItemsToPlanDialog } from "../components/AddItemsToPlanDialog";
 import { PlanFormDialog } from "../components/PlanFormDialog";
-import { PlusIcon, EditIcon } from "../lib/icons";
+import { PlusIcon, EditIcon, UserPlusIcon } from "../lib/icons";
+import { ShareDialog } from "../dashboard/ShareDialog";
 import { PracticeButtons } from "../components/PracticeButtons";
 import { parsePracticeReturn, PRACTICE_RETURN_PARAMS } from "../lib/interviewpalPacks";
 
@@ -17,6 +18,7 @@ export function PlanDetailPage() {
   const [error, setError] = useState<string | null>(null);
   const [addDialogOpen, setAddDialogOpen] = useState(false);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
+  const [shareDialogOpen, setShareDialogOpen] = useState(false);
 
   const location = useLocation();
 
@@ -144,6 +146,10 @@ export function PlanDetailPage() {
                 <EditIcon size={16} />
                 Edit
               </button>
+              <button className="btn btn-secondary" onClick={() => setShareDialogOpen(true)}>
+                <UserPlusIcon size={16} />
+                Share
+              </button>
               <button className="btn btn-secondary" onClick={() => setAddDialogOpen(true)}>
                 <PlusIcon size={16} />
                 Add Resources
@@ -177,6 +183,14 @@ export function PlanDetailPage() {
 
       {editDialogOpen && plan && (
         <PlanFormDialog plan={plan} onClose={() => setEditDialogOpen(false)} onSaved={setPlan} />
+      )}
+      {shareDialogOpen && plan && (
+        <ShareDialog
+          plan={plan}
+          itemIds={plan.items.map((item) => item.item_id)}
+          onClose={() => setShareDialogOpen(false)}
+          onShared={() => {}}
+        />
       )}
     </AppLayout>
   );

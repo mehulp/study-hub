@@ -23,7 +23,7 @@ export function MyBoards({ boards }: MyBoardsProps) {
     return (
       <EmptyState
         title="No boards yet"
-        description="Select resources from your Library and share them as a board."
+        description="Share a plan from its page (Share), or select resources in your Library and share them as a board."
       />
     );
   }
@@ -32,7 +32,10 @@ export function MyBoards({ boards }: MyBoardsProps) {
     <div className="board-cards">
       {boards.map((board) => (
         <Link key={board.id} to={`/board/${board.id}`} className="board-card">
-          <div className="board-card-name">{board.name}</div>
+          <div className="board-card-name">
+            {board.name}
+            {board.is_plan && <span className="board-plan-badge">Plan</span>}
+          </div>
           <div className="board-card-count">
             {board.item_count} resource{board.item_count === 1 ? "" : "s"}
           </div>

@@ -123,6 +123,15 @@ Both real demo accounts have `first_name` set (Decision #73: owner is "Mehul", r
 30. With zero plans again, confirm **Today** offers the curated tracks ("Start with a
     curated track") and a line pointing to the Library and to building your own plan
 
+## Sharing a plan
+
+30a. On a plan page click **Share** → the dialog says what the partner will see, the name defaults to the plan's name;
+    enter a second account's email → **Plan shared** with an invite link. Boards lists it with a **Plan** badge
+30b. As the second account, open the link → the board says "Shared plan · N resources, in reading order", shows the
+    plan's description and its practice packs, the resources in the plan's order, and **Copy to my plans**
+30c. Click **Copy to my plans** → your own plan opens: the same resources in order, all Not Started, the same Practise
+    buttons, no practice yet. Resources you had already saved are reused, not duplicated
+
 ## Board management (owner side — Decision #70)
 
 31. As **owner**, open the "System Design Fundamentals" board — confirm a

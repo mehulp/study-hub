@@ -27,7 +27,7 @@ export function BoardsPage() {
     <AppLayout>
       <div className="page-heading">
         <h1>Boards</h1>
-        <p>Curated selections you've shared, and boards others have shared with you.</p>
+        <p>Plans and resources you've shared, and those others have shared with you.</p>
       </div>
 
       {error && <p className="error">{error}</p>}

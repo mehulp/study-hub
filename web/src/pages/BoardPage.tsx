@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useParams, Link, useNavigate } from "react-router-dom";
 import { getBoard, removeItemFromBoard } from "../api/board";
 import { listItems, createItem } from "../api/items";
+import { copyPlan } from "../api/plans";
+import { packByKey } from "../lib/interviewpalPacks";
 import type { BoardWithItemsResponse, BoardItemResponse } from "../types/api";
 import { AppLayout } from "../layout/AppLayout";
 import { BoardItemsList } from "../components/BoardItemsList";
@@ -19,6 +21,8 @@ export function BoardPage() {
   // "Save to My Resources" can show an already-saved state instead of
   // failing after a click (Decision #89).
   const [savedUrls, setSavedUrls] = useState<Set<string>>(new Set());
+  const [copying, setCopying] = useState(false);
+  const navigate = useNavigate();
 
   function refetch() {
     if (!boardId) return;
@@ -72,7 +76,27 @@ export function BoardPage() {
     }
   }
 
+  // A shared plan: copy it into your own plans (its resources in order, its packs), then open your copy.
+  async function handleCopyPlan() {
+    if (!board) return;
+    setCopying(true);
+    setError(null);
+    try {
+      const plan = await copyPlan({
+        name: board.name,
+        description: board.description,
+        interviewpal_pack_keys: board.pack_keys,
+        resources: board.items.map((item) => ({ title: item.title, url: item.url, tags: item.tags })),
+      });
+      navigate(`/plans/${plan.id}`);
+    } catch {
+      setError("We couldn't copy this plan. Please try again.");
+      setCopying(false);
+    }
+  }
+
   const isOwner = board?.role === "owner";
+  const packNames = (board?.pack_keys ?? []).map((key) => packByKey(key)?.label).filter(Boolean);
 
   return (
     <AppLayout>
@@ -88,8 +112,24 @@ export function BoardPage() {
           <div className="page-heading">
             <h1>{board.name}</h1>
             <p>
+              {board.is_plan ? "Shared plan · " : ""}
               {board.items.length} resource{board.items.length === 1 ? "" : "s"}
+              {board.is_plan && board.items.length > 0 ? ", in reading order" : ""}
             </p>
+            {board.description && <p className="plan-description">{board.description}</p>}
+            {packNames.length > 0 && (
+              <p className="plan-description">Practice in InterviewPal: {packNames.join(", ")}</p>
+            )}
+            {board.is_plan && !isOwner && (
+              <div className="plan-practise">
+                <button className="btn btn-primary" onClick={handleCopyPlan} disabled={copying}>
+                  {copying ? "Copying..." : "Copy to my plans"}
+                </button>
+                <p className="plan-practise-hint">
+                  Your copy is yours to follow: your own progress and practice, nothing shared back.
+                </p>
+              </div>
+            )}
           </div>
 
           {/* RBAC made visible, not just enforced: an owner can manage this

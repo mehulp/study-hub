@@ -20,7 +20,10 @@ export function SharedWithMe({ boards }: SharedWithMeProps) {
     <div className="board-cards">
       {boards.map((board) => (
         <Link key={board.id} to={`/board/${board.id}`} className="board-card">
-          <div className="board-card-name">{board.name}</div>
+          <div className="board-card-name">
+            {board.name}
+            {board.is_plan && <span className="board-plan-badge">Plan</span>}
+          </div>
           <div className="board-card-count">
             {board.item_count} resource{board.item_count === 1 ? "" : "s"}
           </div>

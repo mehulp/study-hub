@@ -2095,3 +2095,16 @@ a:focus-visible {
   margin-top: auto;
   align-self: flex-start;
 }
+
+/* "Plan" next to a shared plan's name in the board lists */
+.board-plan-badge {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  vertical-align: 2px;
+  color: var(--color-primary);
+  background: var(--color-primary-soft);
+}

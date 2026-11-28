@@ -8,10 +8,14 @@ import type {
   SharedBoardResponse,
 } from "../types/api";
 
-export async function createBoard(name: string): Promise<BoardResponse> {
+// `plan` makes it a shared plan: a snapshot of the plan's description and InterviewPal packs, listed in reading order.
+export async function createBoard(
+  name: string,
+  plan?: { description: string | null; pack_keys: string[] },
+): Promise<BoardResponse> {
   return apiRequest<BoardResponse>("/board", {
     method: "POST",
-    body: { name },
+    body: plan ? { name, is_plan: true, ...plan } : { name },
   });
 }
 
