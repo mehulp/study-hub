@@ -1,4 +1,4 @@
-// Records the captioned walkthrough in the README and on the welcome page (web/public/demo.webm), from a real local run:
+// Records the captioned walkthrough in the README and on the welcome page (web/public/demo.mp4), from a real local run:
 // a fresh account, nothing staged. It is not part of the test suite and needs tools that are not project dependencies.
 //
 // Needs: the local stack running (bash start-dev.sh, web app on :5173), InterviewPal running on :8010
@@ -7,8 +7,9 @@
 //
 //   node scripts/record-demo.mjs /tmp/demo-out
 //
-// It writes a .webm into the folder given. Before committing, shrink it (Playwright's own recording is about 12 MB), for
-// example: ffmpeg -i in.webm -c:v libvpx-vp9 -b:v 450k -crf 40 -an web/public/demo.webm
+// It writes a .webm into the folder given (about 12 MB). Convert it to a small MP4 that plays everywhere, including
+// Safari and GitHub's README player:
+//   ffmpeg -i in.webm -c:v libx264 -preset slow -crf 26 -pix_fmt yuv420p -movflags +faststart -an web/public/demo.mp4
 import { pathToFileURL } from 'node:url';
 const where = process.env.PLAYWRIGHT_CORE;
 const { chromium } = await import(where ? pathToFileURL(`${where.replace(/\/$/, '')}/index.mjs`).href : 'playwright-core');

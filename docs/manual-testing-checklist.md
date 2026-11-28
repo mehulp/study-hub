@@ -98,7 +98,7 @@ Both real demo accounts have `first_name` set (Decision #73: owner is "Mehul", r
 
 21a. Signed out, open `/` → the **Welcome** page (what Study Hub is, the three steps, Your data), with Create a free
     account, Try InterviewPal and Log in. An invite link while signed out still goes to Log in and back to the invite
-21a2. The Welcome page's "See it in action" video shows its poster and plays (`/demo.webm`)
+21a2. The Welcome page's "See it in action" video shows its poster and plays (`/demo.mp4`)
 21b. The sign-up form shows the short privacy note under the button
 21c. Avatar menu → **Delete my account** → the button stays off until the box is ticked → delete → you land on Welcome
     with "Your account and everything in it have been deleted"; logging in with the same details fails

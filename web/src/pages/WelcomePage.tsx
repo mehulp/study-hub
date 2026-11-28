@@ -61,8 +61,8 @@ export function WelcomePage() {
         <section className="welcome-video" aria-label="See it in action">
           <h2>See it in action</h2>
           <p>A 75-second walkthrough on a fresh account: start a track, practise in InterviewPal, see it on the plan.</p>
-          <video src="/demo.webm" poster="/demo-poster.jpg" controls muted playsInline preload="none" width={1280} height={720}>
-            <a href="/demo.webm">Download the walkthrough video</a>
+          <video src="/demo.mp4" poster="/demo-poster.jpg" controls muted playsInline preload="none" width={1280} height={720}>
+            <a href="/demo.mp4">Download the walkthrough video</a>
           </video>
         </section>
 
