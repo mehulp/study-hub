@@ -98,6 +98,14 @@ class LearningPlan(Base):
         # A plan's own order first (a template sets it; resources added by hand have none and come after, oldest first).
         order_by="(PlanItem.order_index.asc().nulls_last(), PlanItem.added_at)",
     )
+    # InterviewPal sessions practised from this plan (migration 0006), newest first.
+    practice: Mapped[list["PlanPractice"]] = relationship(
+        "PlanPractice",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+        lazy="selectin",
+        order_by="PlanPractice.practised_at.desc()",
+    )
 
 
 class PlanItem(Base):
@@ -134,3 +142,32 @@ class PlanItem(Base):
     # .item access. selectin on both relationships keeps a full plan fetch
     # at a fixed, small number of queries regardless of item count.
     item: Mapped["Item"] = relationship("Item", lazy="selectin")
+
+
+class PlanPractice(Base):
+    """One InterviewPal session finished from this plan's Practise button: counts only, never answers (migration 0006)."""
+
+    __tablename__ = "plan_practice"
+    __table_args__ = (
+        UniqueConstraint("plan_id", "session_ref", name="uq_plan_practice_plan_session"),
+        {"schema": "items"},
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, server_default=func.gen_random_uuid()
+    )
+    plan_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("items.learning_plans.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    pack_key: Mapped[str] = mapped_column(Text, nullable=False)
+    # InterviewPal's own ID for the session, so coming back to the plan twice from one session is recorded once.
+    session_ref: Mapped[str] = mapped_column(Text, nullable=False)
+    practised_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    questions: Mapped[int] = mapped_column(Integer, nullable=False)
+    answered: Mapped[int] = mapped_column(Integer, nullable=False)
+    # The learner's own self-marks (InterviewPal's Got it / Partly / Missed); 0 when they didn't mark themselves.
+    got: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
+    partly: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
+    missed: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")

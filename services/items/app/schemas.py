@@ -2,7 +2,7 @@ import uuid
 from datetime import date, datetime
 from typing import Literal
 
-from pydantic import BaseModel, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 # "twitter" retired (Decision #63) — no item has ever actually been created
 # with it, since tweet-fetching was never built. "manual" added for
@@ -176,6 +176,40 @@ class PlanItemResponse(BaseModel):
     added_at: datetime
 
 
+class PracticeRecordRequest(BaseModel):
+    """A finished InterviewPal session, sent back when the learner returns to the plan. Counts only."""
+
+    pack_key: InterviewPalPackKey
+    # InterviewPal's session ID: letters, digits and dashes, so a repeated return is recognised and ignored.
+    session_ref: str = Field(min_length=8, max_length=64, pattern=r"^[A-Za-z0-9-]+$")
+    questions: int = Field(ge=1, le=100)
+    answered: int = Field(ge=0, le=100)
+    got: int = Field(default=0, ge=0, le=100)
+    partly: int = Field(default=0, ge=0, le=100)
+    missed: int = Field(default=0, ge=0, le=100)
+
+    @model_validator(mode="after")
+    def _counts_add_up(self) -> "PracticeRecordRequest":
+        if self.answered > self.questions:
+            raise ValueError("answered cannot be more than questions")
+        if self.got + self.partly + self.missed > self.answered:
+            raise ValueError("self-marks cannot be more than the answered questions")
+        return self
+
+
+class PracticeSummary(BaseModel):
+    """How a plan's pack has been practised: how often, when last, and the last session's counts."""
+
+    pack_key: str
+    sessions: int
+    last_practised_at: datetime
+    last_questions: int
+    last_answered: int
+    last_got: int
+    last_partly: int
+    last_missed: int
+
+
 class TemplateResourceResponse(BaseModel):
     title: str
     url: str
@@ -203,3 +237,5 @@ class PlanResponse(BaseModel):
     interviewpal_pack_key: str | None = None
     created_at: datetime
     items: list[PlanItemResponse]
+    # One entry per pack that has been practised from this plan, in the plan's pack order.
+    practice: list[PracticeSummary] = []

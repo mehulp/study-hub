@@ -520,3 +520,75 @@ def test_items_added_by_hand_come_after_the_template_order(client, auth_headers)
     client.post(f"/plans/{plan['id']}/items", json={"item_id": extra["id"]}, headers=auth_headers)
     items = client.get(f"/plans/{plan['id']}", headers=auth_headers).json()["items"]
     assert items[-1]["item_id"] == extra["id"]
+
+
+# ---------- Practice results from InterviewPal ----------
+
+
+def practice(client, headers, plan_id, **overrides):
+    body = {"pack_key": "system-design-week-1", "session_ref": "abc12345-session-1", "questions": 6, "answered": 5,
+            "got": 3, "partly": 1, "missed": 1, **overrides}
+    return client.post(f"/plans/{plan_id}/practice", json=body, headers=headers)
+
+
+def test_record_practice_adds_a_summary_per_pack(client, auth_headers):
+    plan = create_plan(client, auth_headers, interviewpal_pack_keys=["system-design-consistent-hashing", "system-design-week-1"]).json()
+    assert plan["practice"] == []
+    response = practice(client, auth_headers, plan["id"])
+    assert response.status_code == 200
+    [summary] = response.json()["practice"]
+    assert summary["pack_key"] == "system-design-week-1"
+    assert (summary["sessions"], summary["last_answered"], summary["last_got"]) == (1, 5, 3)
+    # A later session of another pack: the plan's pack order decides the order of the summaries.
+    practice(client, auth_headers, plan["id"], pack_key="system-design-consistent-hashing", session_ref="abc12345-session-2", got=0, partly=0, missed=0)
+    keys = [s["pack_key"] for s in client.get(f"/plans/{plan['id']}", headers=auth_headers).json()["practice"]]
+    assert keys == ["system-design-consistent-hashing", "system-design-week-1"]
+
+
+def test_the_same_session_is_recorded_once(client, auth_headers):
+    plan = create_plan(client, auth_headers).json()
+    practice(client, auth_headers, plan["id"])
+    again = practice(client, auth_headers, plan["id"], answered=6)
+    assert again.status_code == 200
+    [summary] = again.json()["practice"]
+    assert summary["sessions"] == 1 and summary["last_answered"] == 5
+
+
+def test_latest_session_is_the_summary(client, auth_headers):
+    plan = create_plan(client, auth_headers).json()
+    practice(client, auth_headers, plan["id"], session_ref="first-session-1", got=1, partly=0, missed=0)
+    practice(client, auth_headers, plan["id"], session_ref="second-session-2", got=4, partly=0, missed=0)
+    [summary] = client.get(f"/plans/{plan['id']}", headers=auth_headers).json()["practice"]
+    assert summary["sessions"] == 2 and summary["last_got"] == 4
+
+
+@pytest.mark.parametrize(
+    "overrides",
+    [
+        {"pack_key": "not-a-pack"},
+        {"session_ref": "short"},
+        {"session_ref": "has spaces in it"},
+        {"questions": 0},
+        {"answered": 7},
+        {"got": 4, "partly": 1, "missed": 1},
+    ],
+)
+def test_bad_practice_records_are_rejected(client, auth_headers, overrides):
+    plan = create_plan(client, auth_headers).json()
+    assert practice(client, auth_headers, plan["id"], **overrides).status_code == 422
+
+
+def test_practice_on_someone_elses_plan_is_404(client, auth_headers, other_headers):
+    plan = create_plan(client, auth_headers).json()
+    assert practice(client, other_headers, plan["id"]).status_code == 404
+    assert client.post(f"/plans/{plan['id']}/practice", json={}).status_code == 401
+
+
+def test_deleting_a_plan_deletes_its_practice(client, auth_headers, db_session):
+    from app.models import PlanPractice
+
+    plan = create_plan(client, auth_headers).json()
+    practice(client, auth_headers, plan["id"])
+    client.delete(f"/plans/{plan['id']}", headers=auth_headers)
+    db_session.expire_all()
+    assert db_session.query(PlanPractice).filter(PlanPractice.plan_id == plan["id"]).count() == 0

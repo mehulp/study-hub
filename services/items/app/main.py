@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.auth import IngestAuth, get_current_user_id, get_ingest_auth, load_public_key
 from app.db import get_db
-from app.models import Item, ItemTag, LearningPlan, PlanItem
+from app.models import Item, ItemTag, LearningPlan, PlanItem, PlanPractice
 from app.schemas import (
     ItemIngestRequest,
     ItemResponse,
@@ -22,6 +22,8 @@ from app.schemas import (
     PlanResponse,
     PlanTemplateResponse,
     PlanUpdateRequest,
+    PracticeRecordRequest,
+    PracticeSummary,
     Source,
     TemplateResourceResponse,
 )
@@ -93,6 +95,32 @@ def _set_pack_keys(plan: LearningPlan, keys: list[str]) -> None:
     plan.interviewpal_pack_key = keys[0] if keys else None
 
 
+def _practice_summaries(plan: LearningPlan) -> list[PracticeSummary]:
+    # plan.practice is newest first, so the first row seen for a pack is its latest session. Packs the plan is paired
+    # with come first, in the plan's order; a pack practised earlier but since unpaired comes after them.
+    by_pack: dict[str, list[PlanPractice]] = {}
+    for row in plan.practice:
+        by_pack.setdefault(row.pack_key, []).append(row)
+    order = _pack_keys(plan)
+    keys = sorted(by_pack, key=lambda k: (order.index(k) if k in order else len(order), -by_pack[k][0].practised_at.timestamp()))
+    summaries = []
+    for key in keys:
+        last = by_pack[key][0]
+        summaries.append(
+            PracticeSummary(
+                pack_key=key,
+                sessions=len(by_pack[key]),
+                last_practised_at=last.practised_at,
+                last_questions=last.questions,
+                last_answered=last.answered,
+                last_got=last.got,
+                last_partly=last.partly,
+                last_missed=last.missed,
+            )
+        )
+    return summaries
+
+
 def _plan_response(plan: LearningPlan) -> PlanResponse:
     return PlanResponse(
         id=plan.id,
@@ -103,6 +131,7 @@ def _plan_response(plan: LearningPlan) -> PlanResponse:
         interviewpal_pack_key=(_pack_keys(plan) or [None])[0],
         created_at=plan.created_at,
         items=[_plan_item_response(pi) for pi in plan.items],
+        practice=_practice_summaries(plan),
     )
 
 
@@ -255,6 +284,38 @@ def delete_plan(
     # cleanup needed here. Does not touch the underlying items themselves.
     db.delete(plan)
     db.commit()
+
+
+@app.post("/plans/{plan_id}/practice", response_model=PlanResponse)
+def record_practice(
+    plan_id: uuid.UUID,
+    payload: PracticeRecordRequest,
+    user_id: uuid.UUID = Depends(get_current_user_id),
+    db: Session = Depends(get_db),
+) -> PlanResponse:
+    """Record a finished InterviewPal session against the caller's plan (sent when they come back with "Back to study
+    plan"). The same session_ref again is accepted and ignored, so a reload never counts a session twice."""
+    plan = _get_owned_plan(plan_id, user_id, db)
+    if not any(row.session_ref == payload.session_ref for row in plan.practice):
+        db.add(
+            PlanPractice(
+                plan_id=plan.id,
+                pack_key=payload.pack_key,
+                session_ref=payload.session_ref,
+                practised_at=datetime.now(timezone.utc),  # set here, not by the database, so two sessions never tie
+                questions=payload.questions,
+                answered=payload.answered,
+                got=payload.got,
+                partly=payload.partly,
+                missed=payload.missed,
+            )
+        )
+        try:
+            db.commit()
+        except IntegrityError:
+            db.rollback()  # the same session arrived twice at once: one of them was recorded
+        db.refresh(plan)
+    return _plan_response(plan)
 
 
 @app.post("/plans/{plan_id}/items", response_model=PlanItemResponse, status_code=status.HTTP_201_CREATED)
